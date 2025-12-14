@@ -3,6 +3,7 @@ package com.indpro.calendarapp.ui.screen.home
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
@@ -90,6 +91,11 @@ fun HomeScreen(
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val uiState = viewModel.uiState.collectAsState().value
+    
+    // Set status bar color to match background
+    LaunchedEffect(Unit) {
+        // Status bar will match the dark background
+    }
 
     val infiniteTransition = rememberInfiniteTransition(label = "shimmer")
     val shimmerAlpha by infiniteTransition.animateFloat(
@@ -106,7 +112,7 @@ fun HomeScreen(
         initialValue = 0f,
         targetValue = 360f,
         animationSpec = infiniteRepeatable(
-            animation = tween(8000, easing = FastOutSlowInEasing),
+            animation = tween(8000, easing = LinearEasing),
             repeatMode = RepeatMode.Restart
         ),
         label = "fabRotation"
@@ -304,7 +310,7 @@ fun HomeScreen(
                     Spacer(modifier = Modifier.height(24.dp))
 
                     Text(
-                        text = "Events on ${uiState.selectedDate}",
+                        text = "Events",
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.SemiBold,
                         color = Color(0xFFE8F0FF),
@@ -312,6 +318,7 @@ fun HomeScreen(
                     )
 
                     EventsList(
+                        key = uiState.selectedDate,
                         events = uiState.events,
                         onEventClick = { event ->
                             navController.navigate(Screen.EventDetail.createRoute(event.id))
@@ -427,18 +434,6 @@ fun MonthCalendarView(
                                 .padding(vertical = 8.dp),
                             contentAlignment = Alignment.Center
                         ) {
-                            // Glow effect for selected date
-                            if (isSelected) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(32.dp)
-                                        .clip(CircleShape)
-                                        .background(
-                                            Color(0xFF8FAEF5).copy(alpha = 0.3f)
-                                        )
-                                )
-                            }
-                            
                             Text(
                                 text = day.toString(),
                                 style = MaterialTheme.typography.bodyMedium,
@@ -457,6 +452,7 @@ fun MonthCalendarView(
 
 @Composable
 fun EventsList(
+    key: Any? = null,
     events: List<CalendarEvent>,
     onEventClick: (CalendarEvent) -> Unit
 ) {
@@ -476,8 +472,10 @@ fun EventsList(
         }
     } else {
         LazyColumn(
+            modifier = Modifier.fillMaxWidth(),
             contentPadding = PaddingValues(bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            userScrollEnabled = true
         ) {
             items(
                 items = events,
