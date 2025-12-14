@@ -33,24 +33,28 @@ app/
 ## Key Features
 
 ### ✅ Implemented
-- **Jetpack Compose UI** with Material 3 design
-- **Monthly Calendar View** with clickable dates
+- **Jetpack Compose UI** with Material 3 design and Glass Morphism
+- **Monthly Calendar View** with clickable dates and month/year navigation
+- **Edge-to-Edge Display** with status bar integration
+- **Smooth Animations** - LinearEasing FAB rotation, no flicker on interaction
+- **Selected Date Propagation** - date flows from calendar to Add Event screen
 - **Room Database** for local event storage with TypeConverters
 - **MVVM Pattern** with ViewModel and StateFlow
 - **Clean Architecture** with strict layer separation
 - **Hilt Dependency Injection** for modular code
 - **Domain Models** immutable and testable
-- **Type-safe Navigation** with sealed classes
+- **Type-safe Navigation** with sealed classes and parameter passing
 - **Phone Calendar Sync** with Calendar Provider read/write
-- **Calendar Permissions** with rationale dialogs
+- **Smart Calendar Permissions** - one-time prompt with state checking
 - **WorkManager Background Sync** (15-min periodic sync with retry logic)
 - **Event CRUD Screens** (Detail, Create, Edit with validation)
 - **Settings Screen** with sync controls
+- **Optimized LazyColumn** - stable keys, smooth scrolling
 - **Comprehensive Unit Tests** (25 tests covering ViewModels, UseCases, Repositories, Mappers)
 
 ### 🔄 Future Enhancements
 - **Outlook/Microsoft Graph API** (OAuth2, token refresh)
-- **UI/UX Polish** (animations, date/time pickers)
+- **Date/Time Pickers** for event creation
 - **Instrumented Tests** (DAO with Room, Worker, Compose UI tests)
 
 ## Project Structure
@@ -191,5 +195,5 @@ MIT License
 
 ---
 
-**Version**: 1.0.0  
-**Status**: Core features complete with Phone Calendar sync, background sync, and comprehensive testing
+**Version**: 1.1.0  
+**Status**: Production-ready with Glass UI, month navigation, smooth animations, edge-to-edge display, and zero-flicker interactions
