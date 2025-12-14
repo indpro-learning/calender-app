@@ -1,0 +1,62 @@
+package com.indpro.calendarapp.ui.viewmodel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.indpro.calendarapp.domain.model.CalendarEvent
+import com.indpro.calendarapp.domain.usecase.GetEventsForDateUseCase
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+import javax.inject.Inject
+
+data class HomeUiState(
+    val isLoading: Boolean = false,
+    val selectedDate: LocalDate = LocalDate.now(),
+    val events: List<CalendarEvent> = emptyList(),
+    val error: String? = null
+)
+
+@HiltViewModel
+class HomeViewModel @Inject constructor(
+    private val getEventsForDateUseCase: GetEventsForDateUseCase
+) : ViewModel() {
+    private val _uiState = MutableStateFlow(HomeUiState())
+    val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
+
+    init {
+        loadEventsForDate(LocalDate.now())
+    }
+
+    fun onDateSelected(date: LocalDate) {
+        _uiState.update { it.copy(selectedDate = date) }
+        loadEventsForDate(date)
+    }
+
+    private fun loadEventsForDate(date: LocalDate) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true) }
+            try {
+                getEventsForDateUseCase(date).collect { events ->
+                    _uiState.update {
+                        it.copy(
+                            events = events,
+                            isLoading = false,
+                            error = null
+                        )
+                    }
+                }
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        error = e.message ?: "Unknown error"
+                    )
+                }
+            }
+        }
+    }
+}
