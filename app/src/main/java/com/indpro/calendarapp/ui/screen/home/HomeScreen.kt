@@ -1,7 +1,24 @@
 package com.indpro.calendarapp.ui.screen.home
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,6 +32,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -32,12 +50,21 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -53,6 +80,7 @@ import com.indpro.calendarapp.ui.viewmodel.HomeViewModel
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.temporal.TemporalAdjusters
+import kotlinx.coroutines.delay
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
@@ -61,6 +89,27 @@ fun HomeScreen(
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val uiState = viewModel.uiState.collectAsState().value
+
+    val infiniteTransition = rememberInfiniteTransition(label = "shimmer")
+    val shimmerAlpha by infiniteTransition.animateFloat(
+        initialValue = 0.3f,
+        targetValue = 0.6f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1500, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "shimmerAlpha"
+    )
+
+    val fabRotation by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(20000, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "fabRotation"
+    )
 
     Box(
         modifier = Modifier
@@ -78,65 +127,144 @@ fun HomeScreen(
         Scaffold(
             containerColor = Color.Transparent,
             topBar = {
-                TopAppBar(
-                    title = { 
-                        Text(
-                            "Calendar",
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFFE8F0FF)
-                        ) 
-                    },
-                    actions = {
-                        Box(
-                            modifier = Modifier
-                                .padding(end = 8.dp)
-                                .size(40.dp)
-                                .glassCardLight()
-                                .clickable { navController.navigate(Screen.Settings.route) },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                Icons.Default.Settings,
-                                contentDescription = "Settings",
-                                tint = Color(0xFFE8F0FF)
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(
+                            brush = Brush.verticalGradient(
+                                colors = listOf(
+                                    Color(0xFF0F1538).copy(alpha = 0.95f),
+                                    Color(0xFF0A0E27).copy(alpha = 0.85f)
+                                )
                             )
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = Color.Transparent
-                    ),
-                    modifier = Modifier.glassTopBar()
-                )
+                        )
+                ) {
+                    // Shimmer effect overlay
+                    Box(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .background(
+                                brush = Brush.horizontalGradient(
+                                    colors = listOf(
+                                        Color.Transparent,
+                                        Color.White.copy(alpha = shimmerAlpha * 0.1f),
+                                        Color.Transparent
+                                    )
+                                )
+                            )
+                    )
+                    
+                    TopAppBar(
+                        title = { 
+                            Text(
+                                "Calendar",
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFFE8F0FF)
+                            ) 
+                        },
+                        actions = {
+                            val settingsInteraction = remember { MutableInteractionSource() }
+                            val isSettingsPressed by settingsInteraction.collectIsPressedAsState()
+                            val settingsScale by animateFloatAsState(
+                                targetValue = if (isSettingsPressed) 0.85f else 1f,
+                                animationSpec = spring(),
+                                label = "settingsScale"
+                            )
+                            
+                            Box(
+                                modifier = Modifier
+                                    .padding(end = 8.dp)
+                                    .size(40.dp)
+                                    .scale(settingsScale)
+                                    .glassCardLight()
+                                    .clickable(
+                                        interactionSource = settingsInteraction,
+                                        indication = null
+                                    ) { navController.navigate(Screen.Settings.route) },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    Icons.Default.Settings,
+                                    contentDescription = "Settings",
+                                    tint = Color(0xFFE8F0FF)
+                                )
+                            }
+                        },
+                        colors = TopAppBarDefaults.topAppBarColors(
+                            containerColor = Color.Transparent
+                        )
+                    )
+                }
             },
             floatingActionButton = {
+                val fabInteraction = remember { MutableInteractionSource() }
+                val isFabPressed by fabInteraction.collectIsPressedAsState()
+                val fabScale by animateFloatAsState(
+                    targetValue = if (isFabPressed) 0.9f else 1f,
+                    animationSpec = spring(),
+                    label = "fabScale"
+                )
+                
                 Box(
                     modifier = Modifier
                         .size(56.dp)
+                        .scale(fabScale)
+                        .graphicsLayer {
+                            rotationZ = fabRotation * 0.1f // Subtle rotation
+                        }
                         .glassButton()
-                        .clickable { navController.navigate(Screen.CreateEvent.route) },
+                        .clickable(
+                            interactionSource = fabInteraction,
+                            indication = null
+                        ) { navController.navigate(Screen.CreateEvent.route) },
                     contentAlignment = Alignment.Center
                 ) {
+                    // Pulsing glow effect
+                    Box(
+                        modifier = Modifier
+                            .size((56 + shimmerAlpha * 20).dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(
+                                Color(0xFF6B8FCD).copy(alpha = shimmerAlpha * 0.3f)
+                            )
+                    )
+                    
                     Icon(
                         Icons.Default.Add,
                         contentDescription = "Create Event",
                         tint = Color.White,
-                        modifier = Modifier.size(28.dp)
+                        modifier = Modifier
+                            .size(28.dp)
+                            .rotate(fabRotation * 0.5f) // Slow rotation
                     )
                 }
             }
         ) { padding ->
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-                    .padding(16.dp)
+            var isVisible by remember { mutableStateOf(false) }
+            
+            LaunchedEffect(Unit) {
+                delay(100)
+                isVisible = true
+            }
+            
+            AnimatedVisibility(
+                visible = isVisible,
+                enter = fadeIn(animationSpec = tween(600)) + slideInVertically(
+                    animationSpec = tween(600),
+                    initialOffsetY = { it / 4 }
+                )
             ) {
-
-                if (uiState.isLoading) {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(color = Color(0xFF6B8FCD))
-                    }
-                } else if (uiState.error != null) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(padding)
+                        .padding(16.dp)
+                ) {
+                    if (uiState.isLoading) {
+                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator(color = Color(0xFF6B8FCD))
+                        }
+                    } else if (uiState.error != null) {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Text(
                             text = "Error: ${uiState.error}",
@@ -166,6 +294,7 @@ fun HomeScreen(
                             navController.navigate(Screen.EventDetail.createRoute(event.id))
                         }
                     )
+                }
                 }
             }
         }
@@ -232,10 +361,25 @@ fun MonthCalendarView(
                     if (isCurrentMonth) {
                         val date = firstDayOfMonth.plusDays((dayIndex - 1).toLong())
                         val isSelected = date == selectedDate
+                        val dateInteraction = remember { MutableInteractionSource() }
+                        val isDatePressed by dateInteraction.collectIsPressedAsState()
+                        val dateScale by animateFloatAsState(
+                            targetValue = if (isDatePressed) 0.85f else 1f,
+                            animationSpec = spring(),
+                            label = "dateScale"
+                        )
+                        
+                        val bgColor by animateColorAsState(
+                            targetValue = if (isSelected) Color(0xFF6B8FCD) else Color(0xFF1A1F4A).copy(alpha = 0.4f),
+                            animationSpec = tween(300),
+                            label = "dateColor"
+                        )
+                        
                         Box(
                             modifier = Modifier
                                 .weight(1f)
                                 .padding(3.dp)
+                                .scale(dateScale)
                                 .clip(RoundedCornerShape(8.dp))
                                 .background(
                                     if (isSelected) {
@@ -254,10 +398,25 @@ fun MonthCalendarView(
                                         )
                                     }
                                 )
-                                .clickable { onDateSelected(date) }
+                                .clickable(
+                                    interactionSource = dateInteraction,
+                                    indication = null
+                                ) { onDateSelected(date) }
                                 .padding(vertical = 8.dp),
                             contentAlignment = Alignment.Center
                         ) {
+                            // Glow effect for selected date
+                            if (isSelected) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(32.dp)
+                                        .clip(CircleShape)
+                                        .background(
+                                            Color(0xFF8FAEF5).copy(alpha = 0.3f)
+                                        )
+                                )
+                            }
+                            
                             Text(
                                 text = day.toString(),
                                 style = MaterialTheme.typography.bodyMedium,
@@ -298,11 +457,28 @@ fun EventsList(
             contentPadding = PaddingValues(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            items(events) { event ->
-                EventCard(
-                    event = event,
-                    onClick = { onEventClick(event) }
-                )
+            itemsIndexed(events) { index, event ->
+                var isVisible by remember { mutableStateOf(false) }
+                
+                LaunchedEffect(key1 = event.id) {
+                    delay(index * 80L) // Stagger the animations
+                    isVisible = true
+                }
+                
+                AnimatedVisibility(
+                    visible = isVisible,
+                    enter = fadeIn(animationSpec = tween(400)) + 
+                            scaleIn(initialScale = 0.8f, animationSpec = tween(400)) +
+                            slideInVertically(
+                                animationSpec = tween(400),
+                                initialOffsetY = { it / 3 }
+                            )
+                ) {
+                    EventCard(
+                        event = event,
+                        onClick = { onEventClick(event) }
+                    )
+                }
             }
         }
     }
@@ -313,11 +489,24 @@ fun EventCard(
     event: CalendarEvent,
     onClick: () -> Unit
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed) 0.95f else 1f,
+        animationSpec = spring(),
+        label = "cardScale"
+    )
+    
     Box(
         modifier = Modifier
             .fillMaxWidth()
+            .scale(scale)
             .glassCard()
-            .clickable(onClick = onClick)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick
+            )
             .padding(16.dp)
     ) {
         Column {
