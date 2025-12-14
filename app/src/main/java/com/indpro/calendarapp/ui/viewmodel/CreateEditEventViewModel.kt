@@ -40,8 +40,19 @@ class CreateEditEventViewModel @Inject constructor(
 ) : ViewModel() {
     private val eventId: String? = savedStateHandle["eventId"]
     private val isEditMode = eventId != null
+    private val selectedDate: String? = savedStateHandle["date"]
 
-    private val _uiState = MutableStateFlow(EventFormUiState())
+    private val _uiState = MutableStateFlow(
+        EventFormUiState(
+            date = selectedDate?.let { 
+                try {
+                    LocalDate.parse(it)
+                } catch (e: Exception) {
+                    LocalDate.now()
+                }
+            } ?: LocalDate.now()
+        )
+    )
     val uiState: StateFlow<EventFormUiState> = _uiState.asStateFlow()
 
     fun updateTitle(title: String) {

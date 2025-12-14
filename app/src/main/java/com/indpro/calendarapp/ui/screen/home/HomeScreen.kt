@@ -259,7 +259,7 @@ fun HomeScreen(
                         .clickable(
                             interactionSource = fabInteraction,
                             indication = null
-                        ) { navController.navigate(Screen.CreateEvent.route) },
+                        ) { navController.navigate(Screen.CreateEvent.createRoute(uiState.selectedDate.toString())) },
                     contentAlignment = Alignment.Center
                 ) {
                     // Pulsing glow effect
@@ -304,7 +304,10 @@ fun HomeScreen(
                 } else {
                     MonthCalendarView(
                         selectedDate = uiState.selectedDate,
-                        onDateSelected = { viewModel.onDateSelected(it) }
+                        currentYearMonth = uiState.currentYearMonth,
+                        onDateSelected = { viewModel.onDateSelected(it) },
+                        onPreviousMonth = { viewModel.onPreviousMonth() },
+                        onNextMonth = { viewModel.onNextMonth() }
                     )
 
                     Spacer(modifier = Modifier.height(24.dp))
@@ -333,9 +336,12 @@ fun HomeScreen(
 @Composable
 fun MonthCalendarView(
     selectedDate: LocalDate,
-    onDateSelected: (LocalDate) -> Unit
+    currentYearMonth: YearMonth,
+    onDateSelected: (LocalDate) -> Unit,
+    onPreviousMonth: () -> Unit,
+    onNextMonth: () -> Unit
 ) {
-    val yearMonth = YearMonth.from(selectedDate)
+    val yearMonth = currentYearMonth
     val firstDayOfMonth = yearMonth.atDay(1)
     val lastDayOfMonth = yearMonth.atEndOfMonth()
     val firstDayOfWeek = firstDayOfMonth.dayOfWeek.value
@@ -347,13 +353,51 @@ fun MonthCalendarView(
             .glassCard()
             .padding(16.dp)
     ) {
-        Text(
-            text = yearMonth.toString(),
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
-            color = Color(0xFFE8F0FF),
-            modifier = Modifier.padding(bottom = 16.dp)
-        )
+        // Month navigation header
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 16.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .glassCardLight()
+                    .clickable { onPreviousMonth() },
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "‹",
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = Color(0xFFE8F0FF),
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            
+            Text(
+                text = yearMonth.format(java.time.format.DateTimeFormatter.ofPattern("MMMM yyyy")),
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFFE8F0FF)
+            )
+            
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .glassCardLight()
+                    .clickable { onNextMonth() },
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "›",
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = Color(0xFFE8F0FF),
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
 
         // Days of week header
         Row(

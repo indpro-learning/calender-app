@@ -16,6 +16,7 @@ import javax.inject.Inject
 data class HomeUiState(
     val isLoading: Boolean = false,
     val selectedDate: LocalDate = LocalDate.now(),
+    val currentYearMonth: java.time.YearMonth = java.time.YearMonth.now(),
     val events: List<CalendarEvent> = emptyList(),
     val error: String? = null
 )
@@ -34,6 +35,30 @@ class HomeViewModel @Inject constructor(
     fun onDateSelected(date: LocalDate) {
         _uiState.update { it.copy(selectedDate = date) }
         loadEventsForDate(date)
+    }
+
+    fun onPreviousMonth() {
+        val newYearMonth = _uiState.value.currentYearMonth.minusMonths(1)
+        val newSelectedDate = _uiState.value.selectedDate.withMonth(newYearMonth.monthValue).withYear(newYearMonth.year)
+        _uiState.update { 
+            it.copy(
+                currentYearMonth = newYearMonth,
+                selectedDate = newSelectedDate
+            ) 
+        }
+        loadEventsForDate(newSelectedDate)
+    }
+
+    fun onNextMonth() {
+        val newYearMonth = _uiState.value.currentYearMonth.plusMonths(1)
+        val newSelectedDate = _uiState.value.selectedDate.withMonth(newYearMonth.monthValue).withYear(newYearMonth.year)
+        _uiState.update { 
+            it.copy(
+                currentYearMonth = newYearMonth,
+                selectedDate = newSelectedDate
+            ) 
+        }
+        loadEventsForDate(newSelectedDate)
     }
 
     private fun loadEventsForDate(date: LocalDate) {

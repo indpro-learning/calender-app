@@ -24,7 +24,16 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
         ) {
             EventDetailScreen(navController = navController)
         }
-        composable(Screen.CreateEvent.route) {
+        composable(
+            route = Screen.CreateEvent.route,
+            arguments = listOf(
+                navArgument("date") { 
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                }
+            )
+        ) {
             CreateEditEventScreen(navController = navController)
         }
         composable(Screen.Settings.route) {
