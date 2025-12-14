@@ -15,6 +15,7 @@ import javax.inject.Inject
 
 data class HomeUiState(
     val isLoading: Boolean = false,
+    val isLoadingEvents: Boolean = false,
     val selectedDate: LocalDate = LocalDate.now(),
     val currentYearMonth: java.time.YearMonth = java.time.YearMonth.now(),
     val events: List<CalendarEvent> = emptyList(),
@@ -63,13 +64,13 @@ class HomeViewModel @Inject constructor(
 
     private fun loadEventsForDate(date: LocalDate) {
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true) }
+            _uiState.update { it.copy(isLoadingEvents = true) }
             try {
                 getEventsForDateUseCase(date).collect { events ->
                     _uiState.update {
                         it.copy(
                             events = events,
-                            isLoading = false,
+                            isLoadingEvents = false,
                             error = null
                         )
                     }
@@ -77,7 +78,7 @@ class HomeViewModel @Inject constructor(
             } catch (e: Exception) {
                 _uiState.update {
                     it.copy(
-                        isLoading = false,
+                        isLoadingEvents = false,
                         error = e.message ?: "Unknown error"
                     )
                 }

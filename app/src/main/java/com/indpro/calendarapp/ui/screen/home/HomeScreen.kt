@@ -112,7 +112,10 @@ fun HomeScreen(
         initialValue = 0f,
         targetValue = 360f,
         animationSpec = infiniteRepeatable(
-            animation = tween(8000, easing = LinearEasing),
+            animation = tween(
+                durationMillis = 12000,
+                easing = androidx.compose.animation.core.CubicBezierEasing(0.4f, 0.0f, 0.6f, 1.0f)
+            ),
             repeatMode = RepeatMode.Restart
         ),
         label = "fabRotation"
@@ -132,7 +135,7 @@ fun HomeScreen(
                 )
             )
     ) {
-        // Animated circular pattern overlays
+        // Animated circular pattern overlays - cozy ambient animations
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -140,7 +143,7 @@ fun HomeScreen(
         ) {
             Box(
                 modifier = Modifier
-                    .offset(x = (-50).dp, y = 100.dp)
+                    .offset(x = (-50).dp, y = (100 + shimmerAlpha * 30).dp)
                     .size(300.dp)
                     .clip(CircleShape)
                     .background(
@@ -154,13 +157,28 @@ fun HomeScreen(
             )
             Box(
                 modifier = Modifier
-                    .offset(x = 250.dp, y = 400.dp)
+                    .offset(x = 250.dp, y = (400 - shimmerAlpha * 20).dp)
                     .size(250.dp)
                     .clip(CircleShape)
                     .background(
                         brush = Brush.radialGradient(
                             colors = listOf(
                                 Color(0xFF4A6FA5).copy(alpha = 0.12f),
+                                Color.Transparent
+                            )
+                        )
+                    )
+            )
+            // Additional floating orbs for cozy effect
+            Box(
+                modifier = Modifier
+                    .offset(x = 150.dp, y = (600 + shimmerAlpha * 40).dp)
+                    .size(180.dp)
+                    .clip(CircleShape)
+                    .background(
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                Color(0xFF8FAEF5).copy(alpha = 0.08f),
                                 Color.Transparent
                             )
                         )
@@ -176,27 +194,12 @@ fun HomeScreen(
                         .background(
                             brush = Brush.verticalGradient(
                                 colors = listOf(
-                                    Color(0xFF0F1538).copy(alpha = 0.95f),
-                                    Color(0xFF0A0E27).copy(alpha = 0.85f)
+                                    Color(0xFF0D1238),
+                                    Color(0xFF0A0E27)
                                 )
                             )
                         )
                 ) {
-                    // Shimmer effect overlay
-                    Box(
-                        modifier = Modifier
-                            .matchParentSize()
-                            .background(
-                                brush = Brush.horizontalGradient(
-                                    colors = listOf(
-                                        Color.Transparent,
-                                        Color.White.copy(alpha = shimmerAlpha * 0.1f),
-                                        Color.Transparent
-                                    )
-                                )
-                            )
-                    )
-                    
                     TopAppBar(
                         title = { 
                             Text(
@@ -293,7 +296,7 @@ fun HomeScreen(
                         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                             CircularProgressIndicator(color = Color(0xFF6B8FCD))
                         }
-                    } else if (uiState.error != null) {
+                    } else if (uiState.error != null && !uiState.isLoadingEvents) {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Text(
                             text = "Error: ${uiState.error}",
@@ -323,6 +326,7 @@ fun HomeScreen(
                     EventsList(
                         key = uiState.selectedDate,
                         events = uiState.events,
+                        isLoading = uiState.isLoadingEvents,
                         onEventClick = { event ->
                             navController.navigate(Screen.EventDetail.createRoute(event.id))
                         }
@@ -498,37 +502,60 @@ fun MonthCalendarView(
 fun EventsList(
     key: Any? = null,
     events: List<CalendarEvent>,
+    isLoading: Boolean = false,
     onEventClick: (CalendarEvent) -> Unit
 ) {
-    if (events.isEmpty()) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .glassCardLight()
-                .padding(32.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = "No events for this day",
-                style = MaterialTheme.typography.bodyMedium,
-                color = Color(0xFFB8C9E8)
-            )
-        }
-    } else {
-        LazyColumn(
-            modifier = Modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            userScrollEnabled = true
-        ) {
-            items(
-                items = events,
-                key = { it.id }
-            ) { event ->
-                EventCard(
-                    event = event,
-                    onClick = { onEventClick(event) }
-                )
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .glassCard()
+            .padding(16.dp)
+    ) {
+        when {
+            isLoading -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(200.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator(
+                        color = Color(0xFF6B8FCD),
+                        modifier = Modifier.size(40.dp)
+                    )
+                }
+            }
+            events.isEmpty() -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(32.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "No events for this day",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color(0xFFB8C9E8)
+                    )
+                }
+            }
+            else -> {
+                LazyColumn(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    userScrollEnabled = true
+                ) {
+                    items(
+                        items = events,
+                        key = { it.id }
+                    ) { event ->
+                        EventCard(
+                            event = event,
+                            onClick = { onEventClick(event) }
+                        )
+                    }
+                }
             }
         }
     }

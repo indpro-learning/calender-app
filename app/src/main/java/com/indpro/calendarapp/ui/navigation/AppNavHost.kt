@@ -31,6 +31,11 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
                     type = NavType.StringType
                     nullable = true
                     defaultValue = null
+                },
+                navArgument("eventId") { 
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
                 }
             )
         ) {

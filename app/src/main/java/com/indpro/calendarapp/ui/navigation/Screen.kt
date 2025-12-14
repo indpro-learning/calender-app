@@ -5,8 +5,13 @@ sealed class Screen(val route: String) {
     data object EventDetail : Screen("event_detail/{eventId}") {
         fun createRoute(eventId: String) = "event_detail/$eventId"
     }
-    data object CreateEvent : Screen("create_event?date={date}") {
-        fun createRoute(date: String? = null) = if (date != null) "create_event?date=$date" else "create_event"
+    data object CreateEvent : Screen("create_event?date={date}&eventId={eventId}") {
+        fun createRoute(date: String? = null, eventId: String? = null): String {
+            val params = mutableListOf<String>()
+            if (date != null) params.add("date=$date")
+            if (eventId != null) params.add("eventId=$eventId")
+            return if (params.isEmpty()) "create_event" else "create_event?${params.joinToString("&")}"
+        }
     }
     data object Settings : Screen("settings")
 }

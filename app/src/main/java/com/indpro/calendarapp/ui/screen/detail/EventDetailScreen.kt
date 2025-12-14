@@ -118,7 +118,11 @@ fun EventDetailScreen(
                                 .padding(end = 4.dp)
                                 .size(40.dp)
                                 .glassCardLight()
-                                .clickable { /* TODO: Navigate to edit */ },
+                                .clickable { 
+                                    uiState.event?.let { event ->
+                                        navController.navigate("create_event?eventId=${event.id}")
+                                    }
+                                },
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
@@ -232,7 +236,7 @@ fun EventDetailScreen(
 @Composable
 fun EventDetailContent(event: CalendarEvent) {
     val dateFormatter = DateTimeFormatter.ofPattern("EEEE, MMMM d, yyyy")
-    val timeFormatter = DateTimeFormatter.ofPattern("h:mm a")
+    val timeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 
     Column(
         modifier = Modifier

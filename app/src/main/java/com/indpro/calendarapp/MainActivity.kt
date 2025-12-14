@@ -21,6 +21,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         WindowCompat.setDecorFitsSystemWindows(window, false)
         window.statusBarColor = android.graphics.Color.parseColor("#0D1238")
+        window.navigationBarColor = android.graphics.Color.parseColor("#0D1238")
         
         setContent {
             CalendarAppTheme {

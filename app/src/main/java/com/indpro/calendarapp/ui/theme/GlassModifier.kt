@@ -46,17 +46,19 @@ fun Modifier.glassCard() = this.then(
         .background(
             brush = Brush.verticalGradient(
                 colors = listOf(
-                    Color(0xFF1A1F4A).copy(alpha = 0.3f),
-                    Color(0xFF0F1538).copy(alpha = 0.25f)
+                    Color(0xFF1A1F4A).copy(alpha = 0.4f),
+                    Color(0xFF0F1538).copy(alpha = 0.35f),
+                    Color(0xFF1A1F4A).copy(alpha = 0.3f)
                 )
             )
         )
         .border(
-            width = 1.dp,
-            brush = Brush.verticalGradient(
+            width = 1.5.dp,
+            brush = Brush.linearGradient(
                 colors = listOf(
-                    Color.White.copy(alpha = 0.2f),
-                    Color.White.copy(alpha = 0.05f)
+                    Color.White.copy(alpha = 0.4f),
+                    Color.White.copy(alpha = 0.1f),
+                    Color.White.copy(alpha = 0.3f)
                 )
             ),
             shape = RoundedCornerShape(16.dp)
@@ -69,8 +71,9 @@ fun Modifier.glassCardLight() = this.then(
         .background(
             brush = Brush.verticalGradient(
                 colors = listOf(
-                    Color(0xFF252D5C).copy(alpha = 0.3f),
-                    Color(0xFF1A1F4A).copy(alpha = 0.2f)
+                    Color(0xFF252D5C).copy(alpha = 0.35f),
+                    Color(0xFF1A1F4A).copy(alpha = 0.25f),
+                    Color(0xFF252D5C).copy(alpha = 0.2f)
                 )
             )
         )
@@ -78,8 +81,9 @@ fun Modifier.glassCardLight() = this.then(
             width = 1.dp,
             brush = Brush.linearGradient(
                 colors = listOf(
-                    Color.White.copy(alpha = 0.15f),
-                    Color.White.copy(alpha = 0.05f)
+                    Color.White.copy(alpha = 0.25f),
+                    Color.White.copy(alpha = 0.08f),
+                    Color.White.copy(alpha = 0.2f)
                 )
             ),
             shape = RoundedCornerShape(12.dp)
