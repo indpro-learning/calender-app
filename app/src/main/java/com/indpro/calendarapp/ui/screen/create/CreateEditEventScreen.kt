@@ -66,8 +66,9 @@ fun CreateEditEventScreen(
             .background(
                 brush = Brush.verticalGradient(
                     colors = listOf(
-                        Color(0xFF0A0E27),
-                        Color(0xFF0F1538),
+                        Color(0xFF0D1238),
+                        Color(0xFF1A1F4A),
+                        Color(0xFF252D5C),
                         Color(0xFF1A1F4A)
                     )
                 )

@@ -46,8 +46,8 @@ fun Modifier.glassCard() = this.then(
         .background(
             brush = Brush.verticalGradient(
                 colors = listOf(
-                    Color(0xFF1A1F4A).copy(alpha = 0.6f),
-                    Color(0xFF0F1538).copy(alpha = 0.4f)
+                    Color(0xFF1A1F4A).copy(alpha = 0.3f),
+                    Color(0xFF0F1538).copy(alpha = 0.25f)
                 )
             )
         )
@@ -69,8 +69,8 @@ fun Modifier.glassCardLight() = this.then(
         .background(
             brush = Brush.verticalGradient(
                 colors = listOf(
-                    Color(0xFF252D5C).copy(alpha = 0.5f),
-                    Color(0xFF1A1F4A).copy(alpha = 0.3f)
+                    Color(0xFF252D5C).copy(alpha = 0.3f),
+                    Color(0xFF1A1F4A).copy(alpha = 0.2f)
                 )
             )
         )
@@ -92,8 +92,8 @@ fun Modifier.glassButton() = this.then(
         .background(
             brush = Brush.verticalGradient(
                 colors = listOf(
-                    Color(0xFF4A6FA5).copy(alpha = 0.8f),
-                    Color(0xFF6B8FCD).copy(alpha = 0.6f)
+                    Color(0xFF6B8FCD).copy(alpha = 0.5f),
+                    Color(0xFF4A6FA5).copy(alpha = 0.4f)
                 )
             )
         )

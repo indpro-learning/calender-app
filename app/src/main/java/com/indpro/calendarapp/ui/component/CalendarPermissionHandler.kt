@@ -1,6 +1,8 @@
 package com.indpro.calendarapp.ui.component
 
 import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.AlertDialog
@@ -13,6 +15,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
 
 @Composable
 fun CalendarPermissionHandler(
@@ -20,8 +24,9 @@ fun CalendarPermissionHandler(
     onPermissionDenied: () -> Unit = {},
     content: @Composable () -> Unit
 ) {
+    val context = LocalContext.current
     var showRationale by remember { mutableStateOf(false) }
-    var permissionRequested by remember { mutableStateOf(false) }
+    var permissionChecked by remember { mutableStateOf(false) }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions()
@@ -37,9 +42,23 @@ fun CalendarPermissionHandler(
     }
 
     LaunchedEffect(Unit) {
-        if (!permissionRequested) {
-            showRationale = true
-            permissionRequested = true
+        if (!permissionChecked) {
+            permissionChecked = true
+            val hasReadPermission = ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.READ_CALENDAR
+            ) == PackageManager.PERMISSION_GRANTED
+            
+            val hasWritePermission = ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.WRITE_CALENDAR
+            ) == PackageManager.PERMISSION_GRANTED
+            
+            if (hasReadPermission && hasWritePermission) {
+                onPermissionGranted()
+            } else {
+                showRationale = true
+            }
         }
     }
 

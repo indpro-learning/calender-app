@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -105,7 +106,7 @@ fun HomeScreen(
         initialValue = 0f,
         targetValue = 360f,
         animationSpec = infiniteRepeatable(
-            animation = tween(20000, easing = FastOutSlowInEasing),
+            animation = tween(8000, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Restart
         ),
         label = "fabRotation"
@@ -117,13 +118,49 @@ fun HomeScreen(
             .background(
                 brush = Brush.verticalGradient(
                     colors = listOf(
-                        Color(0xFF0A0E27),
-                        Color(0xFF0F1538),
+                        Color(0xFF0D1238),
+                        Color(0xFF1A1F4A),
+                        Color(0xFF252D5C),
                         Color(0xFF1A1F4A)
                     )
                 )
             )
     ) {
+        // Animated circular pattern overlays
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .alpha(shimmerAlpha * 0.3f)
+        ) {
+            Box(
+                modifier = Modifier
+                    .offset(x = (-50).dp, y = 100.dp)
+                    .size(300.dp)
+                    .clip(CircleShape)
+                    .background(
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                Color(0xFF6B8FCD).copy(alpha = 0.15f),
+                                Color.Transparent
+                            )
+                        )
+                    )
+            )
+            Box(
+                modifier = Modifier
+                    .offset(x = 250.dp, y = 400.dp)
+                    .size(250.dp)
+                    .clip(CircleShape)
+                    .background(
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                Color(0xFF4A6FA5).copy(alpha = 0.12f),
+                                Color.Transparent
+                            )
+                        )
+                    )
+            )
+        }
         Scaffold(
             containerColor = Color.Transparent,
             topBar = {
@@ -210,7 +247,7 @@ fun HomeScreen(
                         .size(56.dp)
                         .scale(fabScale)
                         .graphicsLayer {
-                            rotationZ = fabRotation * 0.1f // Subtle rotation
+                            rotationZ = fabRotation * 0.3f // More visible rotation
                         }
                         .glassButton()
                         .clickable(
@@ -222,10 +259,10 @@ fun HomeScreen(
                     // Pulsing glow effect
                     Box(
                         modifier = Modifier
-                            .size((56 + shimmerAlpha * 20).dp)
+                            .size((60 + shimmerAlpha * 30).dp)
                             .clip(RoundedCornerShape(12.dp))
                             .background(
-                                Color(0xFF6B8FCD).copy(alpha = shimmerAlpha * 0.3f)
+                                Color(0xFF6B8FCD).copy(alpha = shimmerAlpha * 0.4f)
                             )
                     )
                     
@@ -235,31 +272,17 @@ fun HomeScreen(
                         tint = Color.White,
                         modifier = Modifier
                             .size(28.dp)
-                            .rotate(fabRotation * 0.5f) // Slow rotation
+                            .rotate(fabRotation) // Full rotation for visible infinite loop
                     )
                 }
             }
         ) { padding ->
-            var isVisible by remember { mutableStateOf(false) }
-            
-            LaunchedEffect(Unit) {
-                delay(100)
-                isVisible = true
-            }
-            
-            AnimatedVisibility(
-                visible = isVisible,
-                enter = fadeIn(animationSpec = tween(600)) + slideInVertically(
-                    animationSpec = tween(600),
-                    initialOffsetY = { it / 4 }
-                )
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .padding(16.dp)
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(padding)
-                        .padding(16.dp)
-                ) {
                     if (uiState.isLoading) {
                         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                             CircularProgressIndicator(color = Color(0xFF6B8FCD))
@@ -294,7 +317,6 @@ fun HomeScreen(
                             navController.navigate(Screen.EventDetail.createRoute(event.id))
                         }
                     )
-                }
                 }
             }
         }
@@ -457,28 +479,14 @@ fun EventsList(
             contentPadding = PaddingValues(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            itemsIndexed(events) { index, event ->
-                var isVisible by remember { mutableStateOf(false) }
-                
-                LaunchedEffect(key1 = event.id) {
-                    delay(index * 80L) // Stagger the animations
-                    isVisible = true
-                }
-                
-                AnimatedVisibility(
-                    visible = isVisible,
-                    enter = fadeIn(animationSpec = tween(400)) + 
-                            scaleIn(initialScale = 0.8f, animationSpec = tween(400)) +
-                            slideInVertically(
-                                animationSpec = tween(400),
-                                initialOffsetY = { it / 3 }
-                            )
-                ) {
-                    EventCard(
-                        event = event,
-                        onClick = { onEventClick(event) }
-                    )
-                }
+            items(
+                items = events,
+                key = { it.id }
+            ) { event ->
+                EventCard(
+                    event = event,
+                    onClick = { onEventClick(event) }
+                )
             }
         }
     }
