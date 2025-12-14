@@ -1,5 +1,8 @@
 package com.indpro.calendarapp.ui.screen.create
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -7,28 +10,40 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
+import com.indpro.calendarapp.ui.theme.glassButton
+import com.indpro.calendarapp.ui.theme.glassCardLight
+import com.indpro.calendarapp.ui.theme.glassTopBar
 import com.indpro.calendarapp.ui.viewmodel.CreateEditEventViewModel
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
@@ -45,128 +60,283 @@ fun CreateEditEventScreen(
         }
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Create Event") },
-                navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = "Back")
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                brush = Brush.verticalGradient(
+                    colors = listOf(
+                        Color(0xFF0A0E27),
+                        Color(0xFF0F1538),
+                        Color(0xFF1A1F4A)
+                    )
+                )
+            )
+    ) {
+        Scaffold(
+            containerColor = Color.Transparent,
+            topBar = {
+                TopAppBar(
+                    title = {
+                        Text(
+                            "Create Event",
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFFE8F0FF)
+                        )
+                    },
+                    navigationIcon = {
+                        Box(
+                            modifier = Modifier
+                                .padding(start = 8.dp)
+                                .size(40.dp)
+                                .glassCardLight()
+                                .clickable { navController.popBackStack() },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                Icons.Default.ArrowBack,
+                                contentDescription = "Back",
+                                tint = Color(0xFFE8F0FF)
+                            )
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = Color.Transparent
+                    ),
+                    modifier = Modifier.glassTopBar()
+                )
+            }
+        ) { padding ->
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .padding(16.dp)
+                    .verticalScroll(rememberScrollState())
+            ) {
+                OutlinedTextField(
+                    value = uiState.title,
+                    onValueChange = { viewModel.updateTitle(it) },
+                    label = { Text("Title *") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = Color(0xFFE8F0FF),
+                        unfocusedTextColor = Color(0xFFE8F0FF),
+                        focusedBorderColor = Color(0xFF6B8FCD),
+                        unfocusedBorderColor = Color(0xFF4A6FA5).copy(alpha = 0.5f),
+                        focusedLabelColor = Color(0xFF8FAEF5),
+                        unfocusedLabelColor = Color(0xFFB8C9E8),
+                        cursorColor = Color(0xFF6B8FCD),
+                        focusedContainerColor = Color(0xFF1A1F4A).copy(alpha = 0.3f),
+                        unfocusedContainerColor = Color(0xFF0F1538).copy(alpha = 0.3f)
+                    )
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                OutlinedTextField(
+                    value = uiState.description,
+                    onValueChange = { viewModel.updateDescription(it) },
+                    label = { Text("Description") },
+                    modifier = Modifier.fillMaxWidth(),
+                    minLines = 3,
+                    maxLines = 5,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = Color(0xFFE8F0FF),
+                        unfocusedTextColor = Color(0xFFE8F0FF),
+                        focusedBorderColor = Color(0xFF6B8FCD),
+                        unfocusedBorderColor = Color(0xFF4A6FA5).copy(alpha = 0.5f),
+                        focusedLabelColor = Color(0xFF8FAEF5),
+                        unfocusedLabelColor = Color(0xFFB8C9E8),
+                        cursorColor = Color(0xFF6B8FCD),
+                        focusedContainerColor = Color(0xFF1A1F4A).copy(alpha = 0.3f),
+                        unfocusedContainerColor = Color(0xFF0F1538).copy(alpha = 0.3f)
+                    )
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                OutlinedTextField(
+                    value = uiState.date.toString(),
+                    onValueChange = { },
+                    label = { Text("Date") },
+                    modifier = Modifier.fillMaxWidth(),
+                    readOnly = true,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = Color(0xFFE8F0FF),
+                        unfocusedTextColor = Color(0xFFE8F0FF),
+                        disabledTextColor = Color(0xFFB8C9E8),
+                        focusedBorderColor = Color(0xFF6B8FCD),
+                        unfocusedBorderColor = Color(0xFF4A6FA5).copy(alpha = 0.5f),
+                        disabledBorderColor = Color(0xFF4A6FA5).copy(alpha = 0.5f),
+                        focusedLabelColor = Color(0xFF8FAEF5),
+                        unfocusedLabelColor = Color(0xFFB8C9E8),
+                        disabledLabelColor = Color(0xFFB8C9E8),
+                        focusedContainerColor = Color(0xFF1A1F4A).copy(alpha = 0.3f),
+                        unfocusedContainerColor = Color(0xFF0F1538).copy(alpha = 0.3f),
+                        disabledContainerColor = Color(0xFF0F1538).copy(alpha = 0.3f)
+                    )
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .glassCardLight()
+                        .padding(12.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Checkbox(
+                            checked = uiState.isAllDay,
+                            onCheckedChange = { viewModel.toggleAllDay(it) },
+                            colors = CheckboxDefaults.colors(
+                                checkedColor = Color(0xFF6B8FCD),
+                                uncheckedColor = Color(0xFF4A6FA5),
+                                checkmarkColor = Color.White
+                            )
+                        )
+                        Text(
+                            "All Day Event",
+                            color = Color(0xFFE8F0FF),
+                            fontWeight = FontWeight.Medium
+                        )
                     }
                 }
-            )
-        }
-    ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .padding(16.dp)
-                .verticalScroll(rememberScrollState())
-        ) {
-            OutlinedTextField(
-                value = uiState.title,
-                onValueChange = { viewModel.updateTitle(it) },
-                label = { Text("Title *") },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true
-            )
 
-            Spacer(modifier = Modifier.height(16.dp))
+                if (!uiState.isAllDay) {
+                    Spacer(modifier = Modifier.height(16.dp))
 
-            OutlinedTextField(
-                value = uiState.description,
-                onValueChange = { viewModel.updateDescription(it) },
-                label = { Text("Description") },
-                modifier = Modifier.fillMaxWidth(),
-                minLines = 3,
-                maxLines = 5
-            )
+                    OutlinedTextField(
+                        value = uiState.startTime.toString(),
+                        onValueChange = { },
+                        label = { Text("Start Time") },
+                        modifier = Modifier.fillMaxWidth(),
+                        readOnly = true,
+                        shape = RoundedCornerShape(12.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = Color(0xFFE8F0FF),
+                            unfocusedTextColor = Color(0xFFE8F0FF),
+                            disabledTextColor = Color(0xFFB8C9E8),
+                            focusedBorderColor = Color(0xFF6B8FCD),
+                            unfocusedBorderColor = Color(0xFF4A6FA5).copy(alpha = 0.5f),
+                            disabledBorderColor = Color(0xFF4A6FA5).copy(alpha = 0.5f),
+                            focusedLabelColor = Color(0xFF8FAEF5),
+                            unfocusedLabelColor = Color(0xFFB8C9E8),
+                            disabledLabelColor = Color(0xFFB8C9E8),
+                            focusedContainerColor = Color(0xFF1A1F4A).copy(alpha = 0.3f),
+                            unfocusedContainerColor = Color(0xFF0F1538).copy(alpha = 0.3f),
+                            disabledContainerColor = Color(0xFF0F1538).copy(alpha = 0.3f)
+                        )
+                    )
 
-            Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(16.dp))
 
-            OutlinedTextField(
-                value = uiState.date.toString(),
-                onValueChange = { },
-                label = { Text("Date") },
-                modifier = Modifier.fillMaxWidth(),
-                readOnly = true
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Checkbox(
-                    checked = uiState.isAllDay,
-                    onCheckedChange = { viewModel.toggleAllDay(it) }
-                )
-                Text("All Day Event")
-            }
-
-            if (!uiState.isAllDay) {
-                Spacer(modifier = Modifier.height(16.dp))
-
-                OutlinedTextField(
-                    value = uiState.startTime.toString(),
-                    onValueChange = { },
-                    label = { Text("Start Time") },
-                    modifier = Modifier.fillMaxWidth(),
-                    readOnly = true
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                OutlinedTextField(
-                    value = uiState.endTime.toString(),
-                    onValueChange = { },
-                    label = { Text("End Time") },
-                    modifier = Modifier.fillMaxWidth(),
-                    readOnly = true
-                )
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            OutlinedTextField(
-                value = uiState.location,
-                onValueChange = { viewModel.updateLocation(it) },
-                label = { Text("Location") },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true
-            )
-
-            if (uiState.error != null) {
-                Spacer(modifier = Modifier.height(16.dp))
-                Text(
-                    text = uiState.error,
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodySmall
-                )
-            }
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                TextButton(
-                    onClick = { navController.popBackStack() },
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text("Cancel")
+                    OutlinedTextField(
+                        value = uiState.endTime.toString(),
+                        onValueChange = { },
+                        label = { Text("End Time") },
+                        modifier = Modifier.fillMaxWidth(),
+                        readOnly = true,
+                        shape = RoundedCornerShape(12.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = Color(0xFFE8F0FF),
+                            unfocusedTextColor = Color(0xFFE8F0FF),
+                            disabledTextColor = Color(0xFFB8C9E8),
+                            focusedBorderColor = Color(0xFF6B8FCD),
+                            unfocusedBorderColor = Color(0xFF4A6FA5).copy(alpha = 0.5f),
+                            disabledBorderColor = Color(0xFF4A6FA5).copy(alpha = 0.5f),
+                            focusedLabelColor = Color(0xFF8FAEF5),
+                            unfocusedLabelColor = Color(0xFFB8C9E8),
+                            disabledLabelColor = Color(0xFFB8C9E8),
+                            focusedContainerColor = Color(0xFF1A1F4A).copy(alpha = 0.3f),
+                            unfocusedContainerColor = Color(0xFF0F1538).copy(alpha = 0.3f),
+                            disabledContainerColor = Color(0xFF0F1538).copy(alpha = 0.3f)
+                        )
+                    )
                 }
 
-                Spacer(modifier = Modifier.padding(8.dp))
+                Spacer(modifier = Modifier.height(16.dp))
 
-                Button(
-                    onClick = { viewModel.saveEvent() },
-                    modifier = Modifier.weight(1f),
-                    enabled = !uiState.isSaving
+                OutlinedTextField(
+                    value = uiState.location,
+                    onValueChange = { viewModel.updateLocation(it) },
+                    label = { Text("Location") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = Color(0xFFE8F0FF),
+                        unfocusedTextColor = Color(0xFFE8F0FF),
+                        focusedBorderColor = Color(0xFF6B8FCD),
+                        unfocusedBorderColor = Color(0xFF4A6FA5).copy(alpha = 0.5f),
+                        focusedLabelColor = Color(0xFF8FAEF5),
+                        unfocusedLabelColor = Color(0xFFB8C9E8),
+                        cursorColor = Color(0xFF6B8FCD),
+                        focusedContainerColor = Color(0xFF1A1F4A).copy(alpha = 0.3f),
+                        unfocusedContainerColor = Color(0xFF0F1538).copy(alpha = 0.3f)
+                    )
+                )
+
+                if (uiState.error != null) {
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .glassCardLight()
+                            .padding(12.dp)
+                    ) {
+                        Text(
+                            text = uiState.error,
+                            color = Color(0xFFFFB4AB),
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(24.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(if (uiState.isSaving) "Saving..." else "Save")
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .glassCardLight()
+                            .clickable { navController.popBackStack() }
+                            .padding(vertical = 14.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            "Cancel",
+                            color = Color(0xFFE8F0FF),
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.width(16.dp))
+
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .glassButton()
+                            .clickable(enabled = !uiState.isSaving) { viewModel.saveEvent() }
+                            .padding(vertical = 14.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            if (uiState.isSaving) "Saving..." else "Save",
+                            color = Color.White,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
                 }
             }
         }
