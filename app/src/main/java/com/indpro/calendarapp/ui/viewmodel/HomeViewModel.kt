@@ -17,6 +17,7 @@ data class HomeUiState(
     val isLoading: Boolean = false,
     val isLoadingEvents: Boolean = false,
     val selectedDate: LocalDate = LocalDate.now(),
+    val previousSelectedDate: LocalDate? = null,
     val currentYearMonth: java.time.YearMonth = java.time.YearMonth.now(),
     val events: List<CalendarEvent> = emptyList(),
     val error: String? = null
@@ -34,7 +35,8 @@ class HomeViewModel @Inject constructor(
     }
 
     fun onDateSelected(date: LocalDate) {
-        _uiState.update { it.copy(selectedDate = date) }
+        val currentDate = _uiState.value.selectedDate
+        _uiState.update { it.copy(selectedDate = date, previousSelectedDate = currentDate) }
         loadEventsForDate(date)
     }
 

@@ -46,19 +46,21 @@ fun Modifier.glassCard() = this.then(
         .background(
             brush = Brush.verticalGradient(
                 colors = listOf(
-                    Color(0xFF1A1F4A).copy(alpha = 0.4f),
+                    Color(0xFF1A1F4A).copy(alpha = 0.45f),
                     Color(0xFF0F1538).copy(alpha = 0.35f),
                     Color(0xFF1A1F4A).copy(alpha = 0.3f)
                 )
             )
         )
         .border(
-            width = 1.5.dp,
+            width = 2.dp,
             brush = Brush.linearGradient(
                 colors = listOf(
+                    Color(0xFF8FAEF5).copy(alpha = 0.6f),  // Bright cyan-blue glow
                     Color.White.copy(alpha = 0.4f),
-                    Color.White.copy(alpha = 0.1f),
-                    Color.White.copy(alpha = 0.3f)
+                    Color(0xFF6B8FCD).copy(alpha = 0.5f),
+                    Color.White.copy(alpha = 0.3f),
+                    Color(0xFF8FAEF5).copy(alpha = 0.6f)
                 )
             ),
             shape = RoundedCornerShape(16.dp)
@@ -78,12 +80,14 @@ fun Modifier.glassCardLight() = this.then(
             )
         )
         .border(
-            width = 1.dp,
-            brush = Brush.linearGradient(
+            width = 1.5.dp,
+            brush = Brush.sweepGradient(
                 colors = listOf(
+                    Color(0xFF6B8FCD).copy(alpha = 0.5f),
+                    Color.White.copy(alpha = 0.3f),
+                    Color(0xFF8FAEF5).copy(alpha = 0.4f),
                     Color.White.copy(alpha = 0.25f),
-                    Color.White.copy(alpha = 0.08f),
-                    Color.White.copy(alpha = 0.2f)
+                    Color(0xFF6B8FCD).copy(alpha = 0.5f)
                 )
             ),
             shape = RoundedCornerShape(12.dp)
@@ -128,5 +132,24 @@ fun Modifier.glassTopBar() = this.then(
                 )
             ),
             shape = RoundedCornerShape(0.dp)
+        )
+)
+
+fun Modifier.matteContainer() = this.then(
+    Modifier
+        .clip(RoundedCornerShape(16.dp))
+        .background(
+            brush = Brush.verticalGradient(
+                colors = listOf(
+                    Color(0xFF0F1538).copy(alpha = 0.6f),
+                    Color(0xFF0A0E27).copy(alpha = 0.55f),
+                    Color(0xFF0F1538).copy(alpha = 0.5f)
+                )
+            )
+        )
+        .border(
+            width = 1.dp,
+            color = Color(0xFF1A1F4A).copy(alpha = 0.5f),
+            shape = RoundedCornerShape(16.dp)
         )
 )

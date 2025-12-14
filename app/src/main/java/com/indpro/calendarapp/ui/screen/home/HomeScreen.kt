@@ -27,11 +27,13 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -40,6 +42,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -78,6 +81,7 @@ import com.indpro.calendarapp.ui.theme.glassButton
 import com.indpro.calendarapp.ui.theme.glassCard
 import com.indpro.calendarapp.ui.theme.glassCardLight
 import com.indpro.calendarapp.ui.theme.glassTopBar
+import com.indpro.calendarapp.ui.theme.matteContainer
 import com.indpro.calendarapp.ui.viewmodel.HomeViewModel
 import java.time.LocalDate
 import java.time.YearMonth
@@ -281,7 +285,7 @@ fun HomeScreen(
                         tint = Color.White,
                         modifier = Modifier
                             .size(28.dp)
-                            .rotate(fabRotation) // Full rotation for visible infinite loop
+                            .rotate(fabRotation % 360f) // Ensure stops at exact 360
                     )
                 }
             }
@@ -337,6 +341,132 @@ fun HomeScreen(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun MonthYearPickerDialog(
+    initialYearMonth: YearMonth,
+    onDismiss: () -> Unit,
+    onConfirm: (Int, Int) -> Unit
+) {
+    var selectedYear by remember { mutableStateOf(initialYearMonth.year) }
+    var selectedMonth by remember { mutableStateOf(initialYearMonth.monthValue) }
+    
+    val years = (2020..2030).toList()
+    val months = (1..12).toList()
+    
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Color(0xFF1A1F4A).copy(alpha = 0.95f),
+        shape = RoundedCornerShape(20.dp),
+        title = {
+            Text(
+                text = "Select Date",
+                color = Color(0xFFE8F0FF),
+                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.headlineSmall
+            )
+        },
+        text = {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(200.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                // Month picker
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(200.dp)
+                        .glassCardLight()
+                        .padding(8.dp)
+                ) {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        contentPadding = PaddingValues(vertical = 80.dp)
+                    ) {
+                        items(months) { month ->
+                            val monthName = YearMonth.of(2025, month).format(
+                                java.time.format.DateTimeFormatter.ofPattern("MMMM")
+                            )
+                            Text(
+                                text = monthName,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = if (month == selectedMonth) Color(0xFF8FAEF5) else Color(0xFFB8C9E8),
+                                fontWeight = if (month == selectedMonth) FontWeight.Bold else FontWeight.Normal,
+                                modifier = Modifier
+                                    .clickable { selectedMonth = month }
+                                    .padding(8.dp)
+                            )
+                        }
+                    }
+                }
+                
+                Spacer(modifier = Modifier.width(16.dp))
+                
+                // Year picker
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(200.dp)
+                        .glassCardLight()
+                        .padding(8.dp)
+                ) {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        contentPadding = PaddingValues(vertical = 80.dp)
+                    ) {
+                        items(years) { year ->
+                            Text(
+                                text = year.toString(),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = if (year == selectedYear) Color(0xFF8FAEF5) else Color(0xFFB8C9E8),
+                                fontWeight = if (year == selectedYear) FontWeight.Bold else FontWeight.Normal,
+                                modifier = Modifier
+                                    .clickable { selectedYear = year }
+                                    .padding(8.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Box(
+                modifier = Modifier
+                    .glassButton()
+                    .clickable { onConfirm(selectedYear, selectedMonth) }
+                    .padding(horizontal = 24.dp, vertical = 12.dp)
+            ) {
+                Text(
+                    text = "Confirm",
+                    color = Color.White,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+        },
+        dismissButton = {
+            Box(
+                modifier = Modifier
+                    .glassCardLight()
+                    .clickable { onDismiss() }
+                    .padding(horizontal = 24.dp, vertical = 12.dp)
+            ) {
+                Text(
+                    text = "Cancel",
+                    color = Color(0xFFE8F0FF),
+                    fontWeight = FontWeight.Medium
+                )
+            }
+        }
+    )
+}
+
 @Composable
 fun MonthCalendarView(
     selectedDate: LocalDate,
@@ -380,12 +510,28 @@ fun MonthCalendarView(
                 )
             }
             
+            var showDatePicker by remember { mutableStateOf(false) }
+            
             Text(
                 text = yearMonth.format(java.time.format.DateTimeFormatter.ofPattern("MMMM yyyy")),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
-                color = Color(0xFFE8F0FF)
+                color = Color(0xFFE8F0FF),
+                modifier = Modifier.clickable { showDatePicker = true }
             )
+            
+            if (showDatePicker) {
+                MonthYearPickerDialog(
+                    initialYearMonth = yearMonth,
+                    onDismiss = { showDatePicker = false },
+                    onConfirm = { year, month ->
+                        val newYearMonth = YearMonth.of(year, month)
+                        val newDate = selectedDate.withYear(year).withMonth(month)
+                        onDateSelected(newDate)
+                        showDatePicker = false
+                    }
+                )
+            }
             
             Box(
                 modifier = Modifier
@@ -505,12 +651,35 @@ fun EventsList(
     isLoading: Boolean = false,
     onEventClick: (CalendarEvent) -> Unit
 ) {
+    val glowAlpha by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if (isLoading) 0.6f else 0.0f,
+        animationSpec = tween(800),
+        label = "glowAlpha"
+    )
+    
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .glassCard()
+            .matteContainer()
             .padding(16.dp)
     ) {
+        // Animated glow overlay during loading
+        if (isLoading) {
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .background(
+                        brush = Brush.linearGradient(
+                            colors = listOf(
+                                Color(0xFF6B8FCD).copy(alpha = glowAlpha * 0.3f),
+                                Color.Transparent,
+                                Color(0xFF8FAEF5).copy(alpha = glowAlpha * 0.3f)
+                            )
+                        )
+                    )
+            )
+        }
+        
         when {
             isLoading -> {
                 Box(
@@ -546,14 +715,23 @@ fun EventsList(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                     userScrollEnabled = true
                 ) {
-                    items(
+                    itemsIndexed(
                         items = events,
-                        key = { it.id }
-                    ) { event ->
-                        EventCard(
-                            event = event,
-                            onClick = { onEventClick(event) }
-                        )
+                        key = { _, event -> event.id }
+                    ) { index, event ->
+                        AnimatedVisibility(
+                            visible = true,
+                            enter = fadeIn(animationSpec = tween(400, delayMillis = index * 50)) +
+                                    slideInVertically(
+                                        animationSpec = tween(400, delayMillis = index * 50),
+                                        initialOffsetY = { it / 4 }
+                                    )
+                        ) {
+                            EventCard(
+                                event = event,
+                                onClick = { onEventClick(event) }
+                            )
+                        }
                     }
                 }
             }
