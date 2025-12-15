@@ -16,7 +16,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
@@ -60,21 +60,7 @@ fun CreateEditEventScreen(
         }
     }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(
-                brush = Brush.verticalGradient(
-                    colors = listOf(
-                        Color(0xFF0D1238),
-                        Color(0xFF1A1F4A),
-                        Color(0xFF252D5C),
-                        Color(0xFF1A1F4A)
-                    )
-                )
-            )
-    ) {
-        Scaffold(
+    Scaffold(
             containerColor = Color.Transparent,
             topBar = {
                 TopAppBar(
@@ -82,7 +68,7 @@ fun CreateEditEventScreen(
                         Text(
                             "Create Event",
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFFE8F0FF)
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     },
                     navigationIcon = {
@@ -95,9 +81,9 @@ fun CreateEditEventScreen(
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                Icons.Default.ArrowBack,
+                                Icons.AutoMirrored.Default.ArrowBack,
                                 contentDescription = "Back",
-                                tint = Color(0xFFE8F0FF)
+                                tint = MaterialTheme.colorScheme.onSurface
                             )
                         }
                     },
@@ -146,15 +132,15 @@ fun CreateEditEventScreen(
                     maxLines = 5,
                     shape = RoundedCornerShape(12.dp),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = Color(0xFFE8F0FF),
-                        unfocusedTextColor = Color(0xFFE8F0FF),
-                        focusedBorderColor = Color(0xFF6B8FCD),
-                        unfocusedBorderColor = Color(0xFF4A6FA5).copy(alpha = 0.5f),
-                        focusedLabelColor = Color(0xFF8FAEF5),
-                        unfocusedLabelColor = Color(0xFFB8C9E8),
-                        cursorColor = Color(0xFF6B8FCD),
-                        focusedContainerColor = Color(0xFF1A1F4A).copy(alpha = 0.3f),
-                        unfocusedContainerColor = Color(0xFF0F1538).copy(alpha = 0.3f)
+                        focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                        unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                        focusedBorderColor = MaterialTheme.colorScheme.primary,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f),
+                        focusedLabelColor = MaterialTheme.colorScheme.primary,
+                        unfocusedLabelColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                        cursorColor = MaterialTheme.colorScheme.primary,
+                        focusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.3f),
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.2f)
                     )
                 )
 
@@ -168,18 +154,18 @@ fun CreateEditEventScreen(
                     readOnly = true,
                     shape = RoundedCornerShape(12.dp),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = Color(0xFFE8F0FF),
-                        unfocusedTextColor = Color(0xFFE8F0FF),
-                        disabledTextColor = Color(0xFFB8C9E8),
-                        focusedBorderColor = Color(0xFF6B8FCD),
-                        unfocusedBorderColor = Color(0xFF4A6FA5).copy(alpha = 0.5f),
-                        disabledBorderColor = Color(0xFF4A6FA5).copy(alpha = 0.5f),
-                        focusedLabelColor = Color(0xFF8FAEF5),
-                        unfocusedLabelColor = Color(0xFFB8C9E8),
-                        disabledLabelColor = Color(0xFFB8C9E8),
-                        focusedContainerColor = Color(0xFF1A1F4A).copy(alpha = 0.3f),
-                        unfocusedContainerColor = Color(0xFF0F1538).copy(alpha = 0.3f),
-                        disabledContainerColor = Color(0xFF0F1538).copy(alpha = 0.3f)
+                        focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                        unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                        disabledTextColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                        focusedBorderColor = MaterialTheme.colorScheme.primary,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f),
+                        disabledBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f),
+                        focusedLabelColor = MaterialTheme.colorScheme.primary,
+                        unfocusedLabelColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                        disabledLabelColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                        focusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.3f),
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.2f),
+                        disabledContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.2f)
                     )
                 )
 
@@ -198,14 +184,14 @@ fun CreateEditEventScreen(
                             checked = uiState.isAllDay,
                             onCheckedChange = { viewModel.toggleAllDay(it) },
                             colors = CheckboxDefaults.colors(
-                                checkedColor = Color(0xFF6B8FCD),
-                                uncheckedColor = Color(0xFF4A6FA5),
-                                checkmarkColor = Color.White
+                                checkedColor = MaterialTheme.colorScheme.primary,
+                                uncheckedColor = MaterialTheme.colorScheme.outline,
+                                checkmarkColor = MaterialTheme.colorScheme.onPrimary
                             )
                         )
                         Text(
                             "All Day Event",
-                            color = Color(0xFFE8F0FF),
+                            color = MaterialTheme.colorScheme.onSurface,
                             fontWeight = FontWeight.Medium
                         )
                     }
@@ -222,18 +208,18 @@ fun CreateEditEventScreen(
                         readOnly = true,
                         shape = RoundedCornerShape(12.dp),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedTextColor = Color(0xFFE8F0FF),
-                            unfocusedTextColor = Color(0xFFE8F0FF),
-                            disabledTextColor = Color(0xFFB8C9E8),
-                            focusedBorderColor = Color(0xFF6B8FCD),
-                            unfocusedBorderColor = Color(0xFF4A6FA5).copy(alpha = 0.5f),
-                            disabledBorderColor = Color(0xFF4A6FA5).copy(alpha = 0.5f),
-                            focusedLabelColor = Color(0xFF8FAEF5),
-                            unfocusedLabelColor = Color(0xFFB8C9E8),
-                            disabledLabelColor = Color(0xFFB8C9E8),
-                            focusedContainerColor = Color(0xFF1A1F4A).copy(alpha = 0.3f),
-                            unfocusedContainerColor = Color(0xFF0F1538).copy(alpha = 0.3f),
-                            disabledContainerColor = Color(0xFF0F1538).copy(alpha = 0.3f)
+                            focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                            unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                            disabledTextColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                            focusedBorderColor = MaterialTheme.colorScheme.primary,
+                            unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f),
+                            disabledBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f),
+                            focusedLabelColor = MaterialTheme.colorScheme.primary,
+                            unfocusedLabelColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                            disabledLabelColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                            focusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.3f),
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.2f),
+                            disabledContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.2f)
                         )
                     )
 
@@ -247,18 +233,18 @@ fun CreateEditEventScreen(
                         readOnly = true,
                         shape = RoundedCornerShape(12.dp),
                         colors = OutlinedTextFieldDefaults.colors(
-                            focusedTextColor = Color(0xFFE8F0FF),
-                            unfocusedTextColor = Color(0xFFE8F0FF),
-                            disabledTextColor = Color(0xFFB8C9E8),
-                            focusedBorderColor = Color(0xFF6B8FCD),
-                            unfocusedBorderColor = Color(0xFF4A6FA5).copy(alpha = 0.5f),
-                            disabledBorderColor = Color(0xFF4A6FA5).copy(alpha = 0.5f),
-                            focusedLabelColor = Color(0xFF8FAEF5),
-                            unfocusedLabelColor = Color(0xFFB8C9E8),
-                            disabledLabelColor = Color(0xFFB8C9E8),
-                            focusedContainerColor = Color(0xFF1A1F4A).copy(alpha = 0.3f),
-                            unfocusedContainerColor = Color(0xFF0F1538).copy(alpha = 0.3f),
-                            disabledContainerColor = Color(0xFF0F1538).copy(alpha = 0.3f)
+                            focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                            unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                            disabledTextColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                            focusedBorderColor = MaterialTheme.colorScheme.primary,
+                            unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f),
+                            disabledBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f),
+                            focusedLabelColor = MaterialTheme.colorScheme.primary,
+                            unfocusedLabelColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                            disabledLabelColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                            focusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.3f),
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.2f),
+                            disabledContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.2f)
                         )
                     )
                 }
@@ -273,15 +259,15 @@ fun CreateEditEventScreen(
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp),
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = Color(0xFFE8F0FF),
-                        unfocusedTextColor = Color(0xFFE8F0FF),
-                        focusedBorderColor = Color(0xFF6B8FCD),
-                        unfocusedBorderColor = Color(0xFF4A6FA5).copy(alpha = 0.5f),
-                        focusedLabelColor = Color(0xFF8FAEF5),
-                        unfocusedLabelColor = Color(0xFFB8C9E8),
-                        cursorColor = Color(0xFF6B8FCD),
-                        focusedContainerColor = Color(0xFF1A1F4A).copy(alpha = 0.3f),
-                        unfocusedContainerColor = Color(0xFF0F1538).copy(alpha = 0.3f)
+                        focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                        unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+                        focusedBorderColor = MaterialTheme.colorScheme.primary,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f),
+                        focusedLabelColor = MaterialTheme.colorScheme.primary,
+                        unfocusedLabelColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                        cursorColor = MaterialTheme.colorScheme.primary,
+                        focusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.3f),
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.2f)
                     )
                 )
 
@@ -295,7 +281,7 @@ fun CreateEditEventScreen(
                     ) {
                         Text(
                             text = uiState.error,
-                            color = Color(0xFFFFB4AB),
+                            color = MaterialTheme.colorScheme.error,
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.Medium
                         )
@@ -317,7 +303,7 @@ fun CreateEditEventScreen(
                     ) {
                         Text(
                             "Cancel",
-                            color = Color(0xFFE8F0FF),
+                            color = MaterialTheme.colorScheme.onSurface,
                             fontWeight = FontWeight.Medium
                         )
                     }
@@ -334,12 +320,11 @@ fun CreateEditEventScreen(
                     ) {
                         Text(
                             if (uiState.isSaving) "Saving..." else "Save",
-                            color = Color.White,
+                            color = MaterialTheme.colorScheme.onPrimary,
                             fontWeight = FontWeight.SemiBold
                         )
                     }
                 }
             }
         }
-    }
 }
