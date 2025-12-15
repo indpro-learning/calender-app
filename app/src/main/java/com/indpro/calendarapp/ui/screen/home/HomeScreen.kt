@@ -44,7 +44,9 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.compose.material3.TextButton
 import androidx.navigation.NavController
 import com.indpro.calendarapp.domain.model.CalendarEvent
+import com.indpro.calendarapp.ui.component.WheelPicker
 import com.indpro.calendarapp.ui.component.RotatingFAB
+import com.indpro.calendarapp.ui.component.MonthCalendarTile
 import com.indpro.calendarapp.ui.navigation.Screen
 import com.indpro.calendarapp.ui.theme.*
 import com.indpro.calendarapp.ui.viewmodel.HomeViewModel
@@ -130,6 +132,16 @@ fun HomeScreen(
                         .padding(padding)
                         .padding(16.dp)
                 ) {
+
+                    MonthCalendarTile(
+                        selectedDate = uiState.selectedDate,
+                        currentYearMonth = uiState.currentYearMonth,
+                        onDateSelected = viewModel::onDateSelected,
+                        onMonthYearSelected = viewModel::onMonthYearSelected,
+                        onPreviousMonth = viewModel::onPreviousMonth,
+                        onNextMonth = viewModel::onNextMonth
+                    )
+
                     Spacer(Modifier.height(24.dp))
 
                     Text(
