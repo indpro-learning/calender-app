@@ -1,37 +1,53 @@
 package com.indpro.calendarapp.ui.screen.settings
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
+import com.indpro.calendarapp.domain.model.BackgroundType
+import com.indpro.calendarapp.domain.model.PredefinedBackgrounds
 import com.indpro.calendarapp.ui.component.CalendarPermissionHandler
 import com.indpro.calendarapp.ui.theme.glassButton
 import com.indpro.calendarapp.ui.theme.glassCard
@@ -39,27 +55,25 @@ import com.indpro.calendarapp.ui.theme.glassCardLight
 import com.indpro.calendarapp.ui.theme.glassTopBar
 import com.indpro.calendarapp.ui.viewmodel.SettingsViewModel
 
-@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(
     navController: NavController,
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
     val uiState = viewModel.uiState.collectAsState().value
+    
+    val imagePickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        uri?.let {
+            viewModel.updateBackgroundType(BackgroundType.IMAGE)
+            viewModel.updateImageUri(it.toString())
+        }
+    }
 
     Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(
-                brush = Brush.verticalGradient(
-                    colors = listOf(
-                        Color(0xFF0D1238),
-                        Color(0xFF1A1F4A),
-                        Color(0xFF252D5C),
-                        Color(0xFF1A1F4A)
-                    )
-                )
-            )
+        modifier = Modifier.fillMaxSize()
     ) {
         Scaffold(
             containerColor = Color.Transparent,
@@ -69,7 +83,7 @@ fun SettingsScreen(
                         Text(
                             "Settings",
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFFE8F0FF)
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     },
                     navigationIcon = {
@@ -84,7 +98,7 @@ fun SettingsScreen(
                             Icon(
                                 Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = "Back",
-                                tint = Color(0xFFE8F0FF)
+                                tint = MaterialTheme.colorScheme.onSurface
                             )
                         }
                     },
@@ -99,133 +113,232 @@ fun SettingsScreen(
                 onPermissionGranted = { },
                 onPermissionDenied = { }
             ) {
-                Column(
+                LazyColumn(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(padding)
                         .padding(16.dp)
                 ) {
-                    Text(
-                        text = "Sync Options",
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFFE8F0FF),
-                        modifier = Modifier.padding(bottom = 20.dp)
-                    )
-
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .glassCard()
-                            .padding(16.dp)
-                    ) {
-                        Column {
-                            Text(
-                                text = "Phone Calendar",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                color = Color(0xFFE8F0FF)
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                text = "Sync with Android Calendar Provider",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = Color(0xFFB8C9E8)
-                            )
-                            Spacer(modifier = Modifier.height(16.dp))
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .glassButton()
-                                    .clickable(enabled = !uiState.isSyncing) { viewModel.syncPhoneCalendar() }
-                                    .padding(vertical = 12.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                if (uiState.isSyncing) {
-                                    CircularProgressIndicator(
-                                        color = Color.White,
-                                        modifier = Modifier.size(24.dp)
-                                    )
-                                } else {
+                    item {
+                        Text(
+                            text = "Background",
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.padding(bottom = 16.dp)
+                        )
+                    }
+                    
+                    item {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .glassCard()
+                                .padding(16.dp)
+                        ) {
+                            Column {
+                                Text(
+                                    text = "Solid Backgrounds",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Spacer(modifier = Modifier.height(12.dp))
+                                FlowRow(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                                ) {
+                                    PredefinedBackgrounds.solidColors.forEachIndexed { index, solidBg ->
+                                        SolidColorOption(
+                                            name = solidBg.name,
+                                            colors = solidBg.colors,
+                                            isSelected = uiState.backgroundSettings.type == BackgroundType.SOLID 
+                                                && uiState.backgroundSettings.solidColorIndex == index,
+                                            onClick = {
+                                                viewModel.updateBackgroundType(BackgroundType.SOLID)
+                                                viewModel.updateSolidColorIndex(index)
+                                            }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(16.dp))
+                    }
+                    
+                    item {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .glassCard()
+                                .padding(16.dp)
+                        ) {
+                            Column {
+                                Text(
+                                    text = "Image Background",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text(
+                                    text = "Choose an image from your device",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                                )
+                                Spacer(modifier = Modifier.height(12.dp))
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .glassButton()
+                                        .clickable { imagePickerLauncher.launch("image/*") }
+                                        .padding(vertical = 12.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
                                     Text(
-                                        "Sync Phone Calendar",
+                                        if (uiState.backgroundSettings.type == BackgroundType.IMAGE && 
+                                            uiState.backgroundSettings.imageUri != null) 
+                                            "Change Image" else "Select Image",
                                         color = Color.White,
                                         fontWeight = FontWeight.SemiBold
                                     )
                                 }
                             }
                         }
+                        Spacer(modifier = Modifier.height(24.dp))
+                    }
+                    
+                    item {
+                        Text(
+                            text = "Sync Options",
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.padding(bottom = 16.dp)
+                        )
                     }
 
-                    Spacer(modifier = Modifier.height(16.dp))
+                    item {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .glassCard()
+                                .padding(16.dp)
+                        ) {
+                            Column {
+                                Text(
+                                    text = "Phone Calendar",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text(
+                                    text = "Sync with Android Calendar Provider",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                                )
+                                Spacer(modifier = Modifier.height(16.dp))
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .glassButton()
+                                        .clickable(enabled = !uiState.isSyncing) { viewModel.syncPhoneCalendar() }
+                                        .padding(vertical = 12.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    if (uiState.isSyncing) {
+                                        CircularProgressIndicator(
+                                            color = Color.White,
+                                            modifier = Modifier.size(24.dp)
+                                        )
+                                    } else {
+                                        Text(
+                                            "Sync Phone Calendar",
+                                            color = Color.White,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(16.dp))
+                    }
 
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .glassCard()
-                            .padding(16.dp)
-                    ) {
-                        Column {
-                            Text(
-                                text = "Outlook Calendar",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                color = Color(0xFFE8F0FF)
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                text = "Sync with Microsoft Outlook (Coming Soon)",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = Color(0xFFB8C9E8)
-                            )
+                    item {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .glassCard()
+                                .padding(16.dp)
+                        ) {
+                            Column {
+                                Text(
+                                    text = "Outlook Calendar",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Text(
+                                    text = "Sync with Microsoft Outlook (Coming Soon)",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                                )
+                                Spacer(modifier = Modifier.height(16.dp))
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .glassCardLight()
+                                        .padding(vertical = 12.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        "Sync Outlook Calendar",
+                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    if (uiState.lastSyncMessage != null) {
+                        item {
                             Spacer(modifier = Modifier.height(16.dp))
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .glassCardLight()
-                                    .padding(vertical = 12.dp),
-                                contentAlignment = Alignment.Center
+                                    .padding(12.dp)
                             ) {
                                 Text(
-                                    "Sync Outlook Calendar",
-                                    color = Color(0xFFB8C9E8),
+                                    text = uiState.lastSyncMessage,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = FontWeight.Medium
                                 )
                             }
                         }
                     }
 
-                    if (uiState.lastSyncMessage != null) {
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .glassCardLight()
-                                .padding(12.dp)
-                        ) {
-                            Text(
-                                text = uiState.lastSyncMessage,
-                                color = Color(0xFF8FAEF5),
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.Medium
-                            )
-                        }
-                    }
-
                     if (uiState.error != null) {
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .glassCardLight()
-                                .padding(12.dp)
-                        ) {
-                            Text(
-                                text = uiState.error,
-                                color = Color(0xFFFFB4AB),
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.Medium
-                            )
+                        item {
+                            Spacer(modifier = Modifier.height(16.dp))
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .glassCardLight()
+                                    .padding(12.dp)
+                            ) {
+                                Text(
+                                    text = uiState.error,
+                                    color = MaterialTheme.colorScheme.error,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
                         }
                     }
                 }
@@ -233,3 +346,53 @@ fun SettingsScreen(
         }
     }
 }
+
+@Composable
+fun SolidColorOption(
+    name: String,
+    colors: List<Long>,
+    isSelected: Boolean,
+    onClick: () -> Unit
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.clickable { onClick() }
+    ) {
+    val borderColor = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
+    
+        Box(
+            modifier = Modifier
+                .size(60.dp)
+                .border(
+                    width = if (isSelected) 3.dp else 1.dp,
+                    color = borderColor,
+                    shape = CircleShape
+                )
+                .padding(4.dp)
+                .background(
+                    brush = Brush.verticalGradient(
+                        colors = colors.map { Color(it) }
+                    ),
+                    shape = CircleShape
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            if (isSelected) {
+                Icon(
+                    Icons.Default.Check,
+                    contentDescription = "Selected",
+                    tint = Color.White,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = name,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+        )
+    }
+}
+
+
