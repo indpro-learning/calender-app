@@ -1,155 +1,168 @@
 package com.indpro.calendarapp.ui.theme
 
+import android.graphics.RenderEffect
+import android.graphics.Shader
+import android.os.Build
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asComposeRenderEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * Glass morphism effect modifier for the dark blue theme
+ * True glassmorphism effect with backdrop blur (Android 12+)
+ * For older versions, falls back to translucent gradients
  */
 fun Modifier.glassEffect(
-    blurRadius: Float = 10f,
-    alpha: Float = 0.15f
-) = this.then(
-    Modifier
-        .background(
-            brush = Brush.verticalGradient(
-                colors = listOf(
-                    Color.White.copy(alpha = alpha),
-                    Color.White.copy(alpha = alpha * 0.7f)
-                )
-            ),
-            shape = RoundedCornerShape(16.dp)
-        )
-        .border(
-            width = 1.dp,
-            brush = Brush.verticalGradient(
-                colors = listOf(
-                    Color.White.copy(alpha = 0.3f),
-                    Color.White.copy(alpha = 0.1f)
-                )
-            ),
-            shape = RoundedCornerShape(16.dp)
-        )
-)
-
-fun Modifier.glassCard() = this.then(
-    Modifier
+    blurRadius: Dp = 20.dp,
+    alpha: Float = 0.08f
+) = this.composed {
+    val modifier = this
         .clip(RoundedCornerShape(16.dp))
+        .then(
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                Modifier.graphicsLayer {
+                    renderEffect = RenderEffect.createBlurEffect(
+                        blurRadius.toPx(),
+                        blurRadius.toPx(),
+                        Shader.TileMode.CLAMP
+                    ).asComposeRenderEffect()
+                }
+            } else {
+                Modifier
+            }
+        )
         .background(
             brush = Brush.verticalGradient(
                 colors = listOf(
-                    Color(0xFF1A1F4A).copy(alpha = 0.45f),
-                    Color(0xFF0F1538).copy(alpha = 0.35f),
-                    Color(0xFF1A1F4A).copy(alpha = 0.3f)
-                )
-            )
-        )
-        .border(
-            width = 2.dp,
-            brush = Brush.linearGradient(
-                colors = listOf(
-                    Color(0xFF8FAEF5).copy(alpha = 0.6f),  // Bright cyan-blue glow
-                    Color.White.copy(alpha = 0.4f),
-                    Color(0xFF6B8FCD).copy(alpha = 0.5f),
-                    Color.White.copy(alpha = 0.3f),
-                    Color(0xFF8FAEF5).copy(alpha = 0.6f)
+                    Color.White.copy(alpha = alpha * 1.5f),
+                    Color.White.copy(alpha = alpha)
                 )
             ),
             shape = RoundedCornerShape(16.dp)
         )
-)
-
-fun Modifier.glassCardLight() = this.then(
-    Modifier
-        .clip(RoundedCornerShape(12.dp))
-        .background(
+        .border(
+            width = 1.dp,
             brush = Brush.verticalGradient(
                 colors = listOf(
-                    Color(0xFF252D5C).copy(alpha = 0.35f),
-                    Color(0xFF1A1F4A).copy(alpha = 0.25f),
-                    Color(0xFF252D5C).copy(alpha = 0.2f)
-                )
-            )
-        )
-        .border(
-            width = 1.5.dp,
-            brush = Brush.sweepGradient(
-                colors = listOf(
-                    Color(0xFF6B8FCD).copy(alpha = 0.5f),
-                    Color.White.copy(alpha = 0.3f),
-                    Color(0xFF8FAEF5).copy(alpha = 0.4f),
-                    Color.White.copy(alpha = 0.25f),
-                    Color(0xFF6B8FCD).copy(alpha = 0.5f)
+                    Color.White.copy(alpha = alpha * 2f),
+                    Color.White.copy(alpha = alpha * 1.2f)
                 )
             ),
-            shape = RoundedCornerShape(12.dp)
+            shape = RoundedCornerShape(16.dp)
         )
-)
+    modifier
+}
 
-fun Modifier.glassButton() = this.then(
-    Modifier
-        .clip(RoundedCornerShape(12.dp))
-        .background(
-            brush = Brush.verticalGradient(
-                colors = listOf(
-                    Color(0xFF6B8FCD).copy(alpha = 0.5f),
-                    Color(0xFF4A6FA5).copy(alpha = 0.4f)
-                )
+/**
+ * Glass card - white glass with theme-aware surface tint
+ */
+fun Modifier.glassCard() = this.composed {
+    val outline = MaterialTheme.colorScheme.outline
+    
+    this.drawBehind {
+        // White glass background - increased opacity for better text contrast
+        drawRoundRect(
+            color = Color.White.copy(alpha = 0.35f),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(16.dp.toPx())
+        )
+        // Theme-aware border
+        drawRoundRect(
+            color = outline.copy(alpha = 0.4f),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(16.dp.toPx()),
+            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5.dp.toPx())
+        )
+    }.clip(RoundedCornerShape(16.dp))
+}
+
+fun Modifier.glassCardLight() = this.composed {
+    val outline = MaterialTheme.colorScheme.outline
+    
+    this.drawBehind {
+        // White glass background - increased opacity for better text contrast
+        drawRoundRect(
+            color = Color.White.copy(alpha = 0.25f),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(12.dp.toPx())
+        )
+        // Theme-aware border
+        drawRoundRect(
+            color = outline.copy(alpha = 0.35f),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(12.dp.toPx()),
+            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx())
+        )
+    }.clip(RoundedCornerShape(12.dp))
+}
+
+fun Modifier.glassButton() = this.composed {
+    val primary = MaterialTheme.colorScheme.primary
+    
+    this.drawBehind {
+        // Add white base layer for better contrast
+        drawRoundRect(
+            color = Color.White.copy(alpha = 0.20f),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(12.dp.toPx())
+        )
+        // Tinted glass with theme primary
+        drawRoundRect(
+            color = primary.copy(alpha = 0.30f),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(12.dp.toPx())
+        )
+        // Border
+        drawRoundRect(
+            color = Color.White.copy(alpha = 0.35f),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(12.dp.toPx()),
+            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5.dp.toPx())
+        )
+    }.clip(RoundedCornerShape(12.dp))
+}
+
+fun Modifier.glassTopBar() = this.composed {
+    val surface = MaterialTheme.colorScheme.surface
+    val outline = MaterialTheme.colorScheme.outline
+    
+    this.background(
+        brush = Brush.verticalGradient(
+            colors = listOf(
+                surface.copy(alpha = 0.5f),
+                surface.copy(alpha = 0.4f)
             )
         )
-        .border(
-            width = 1.5.dp,
-            color = Color.White.copy(alpha = 0.3f),
-            shape = RoundedCornerShape(12.dp)
-        )
-)
+    ).border(
+        width = 1.dp,
+        color = outline.copy(alpha = 0.3f),
+        shape = RoundedCornerShape(0.dp)
+    )
+}
 
-fun Modifier.glassTopBar() = this.then(
-    Modifier
+fun Modifier.matteContainer() = this.composed {
+    val surface = MaterialTheme.colorScheme.surface
+    val outline = MaterialTheme.colorScheme.outline
+    
+    this.clip(RoundedCornerShape(16.dp))
         .background(
             brush = Brush.verticalGradient(
                 colors = listOf(
-                    Color(0xFF0F1538).copy(alpha = 0.95f),
-                    Color(0xFF0A0E27).copy(alpha = 0.85f)
+                    surface.copy(alpha = 0.3f),
+                    surface.copy(alpha = 0.25f),
+                    surface.copy(alpha = 0.2f)
                 )
             )
         )
         .border(
             width = 1.dp,
-            brush = Brush.horizontalGradient(
-                colors = listOf(
-                    Color.White.copy(alpha = 0.1f),
-                    Color.White.copy(alpha = 0.05f),
-                    Color.White.copy(alpha = 0.1f)
-                )
-            ),
-            shape = RoundedCornerShape(0.dp)
-        )
-)
-
-fun Modifier.matteContainer() = this.then(
-    Modifier
-        .clip(RoundedCornerShape(16.dp))
-        .background(
-            brush = Brush.verticalGradient(
-                colors = listOf(
-                    Color(0xFF0F1538).copy(alpha = 0.6f),
-                    Color(0xFF0A0E27).copy(alpha = 0.55f),
-                    Color(0xFF0F1538).copy(alpha = 0.5f)
-                )
-            )
-        )
-        .border(
-            width = 1.dp,
-            color = Color(0xFF1A1F4A).copy(alpha = 0.5f),
+            color = outline.copy(alpha = 0.5f),
             shape = RoundedCornerShape(16.dp)
         )
-)
+}
