@@ -64,6 +64,10 @@ class HomeViewModel @Inject constructor(
         loadEventsForDate(newSelectedDate)
     }
 
+    fun onMonthYearSelected(yearMonth: java.time.YearMonth) {
+        _uiState.update { it.copy(currentYearMonth = yearMonth) }
+    }
+
     private fun loadEventsForDate(date: LocalDate) {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoadingEvents = true) }
