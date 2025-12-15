@@ -1,30 +1,50 @@
 package com.indpro.calendarapp.ui.viewmodel
 
+import android.content.Context
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.indpro.calendarapp.data.local.BackgroundPreferences
+import com.indpro.calendarapp.domain.model.BackgroundSettings
+import com.indpro.calendarapp.domain.model.BackgroundType
 import com.indpro.calendarapp.domain.usecase.SyncOutlookCalendarUseCase
 import com.indpro.calendarapp.domain.usecase.SyncPhoneCalendarUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
 import javax.inject.Inject
 
 data class SettingsUiState(
     val isSyncing: Boolean = false,
     val lastSyncMessage: String? = null,
-    val error: String? = null
+    val error: String? = null,
+    val backgroundSettings: BackgroundSettings = BackgroundSettings()
 )
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     private val syncPhoneCalendarUseCase: SyncPhoneCalendarUseCase,
-    private val syncOutlookCalendarUseCase: SyncOutlookCalendarUseCase
+    private val syncOutlookCalendarUseCase: SyncOutlookCalendarUseCase,
+    private val backgroundPreferences: BackgroundPreferences,
+    @dagger.hilt.android.qualifiers.ApplicationContext
+    private val appContext: Context
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(SettingsUiState())
     val uiState: StateFlow<SettingsUiState> = _uiState.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            backgroundPreferences.backgroundSettings.collect { settings ->
+                _uiState.update { it.copy(backgroundSettings = settings) }
+            }
+        }
+    }
 
     fun syncPhoneCalendar() {
         viewModelScope.launch {
@@ -90,6 +110,50 @@ class SettingsViewModel @Inject constructor(
                         error = e.message ?: "Unknown error"
                     )
                 }
+            }
+        }
+    }
+
+    fun updateBackgroundType(type: BackgroundType) {
+        viewModelScope.launch {
+            backgroundPreferences.updateBackgroundType(type)
+        }
+    }
+
+    fun updateSolidColorIndex(index: Int) {
+        viewModelScope.launch {
+            backgroundPreferences.updateSolidColorIndex(index)
+        }
+    }
+
+    fun updateImageUri(uri: String) {
+        viewModelScope.launch {
+            // Copy image from content:// URI to app's internal files directory
+            // This makes it persist independently of permission context
+            try {
+                withContext(Dispatchers.IO) {
+                    val sourceUri = Uri.parse(uri)
+                    val inputStream = appContext.contentResolver.openInputStream(sourceUri)
+                    
+                    if (inputStream != null) {
+                        // Save to app's files directory with a fixed name
+                        val bgDir = File(appContext.filesDir, "backgrounds")
+                        bgDir.mkdirs()
+                        val destFile = File(bgDir, "background_image.jpg")
+                        
+                        // Copy file contents
+                        destFile.outputStream().use { output ->
+                            inputStream.copyTo(output)
+                        }
+                        inputStream.close()
+                        
+                        // Store the local file URI (will persist across restarts)
+                        backgroundPreferences.updateImageUri(destFile.absolutePath)
+                    }
+                }
+            } catch (e: Exception) {
+                // If copy fails, fall back to solid color
+                updateBackgroundType(BackgroundType.SOLID)
             }
         }
     }
