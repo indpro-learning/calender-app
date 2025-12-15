@@ -28,6 +28,8 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -87,12 +89,19 @@ fun SettingsScreen(
                         )
                     },
                     navigationIcon = {
+                        var lastBackClick by remember { mutableStateOf(0L) }
                         Box(
                             modifier = Modifier
                                 .padding(start = 8.dp)
                                 .size(40.dp)
                                 .glassCardLight()
-                                .clickable { navController.popBackStack() },
+                                .clickable {
+                                    val now = System.currentTimeMillis()
+                                    if (now - lastBackClick > 300) {
+                                        lastBackClick = now
+                                        navController.popBackStack()
+                                    }
+                                },
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(

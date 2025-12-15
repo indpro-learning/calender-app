@@ -55,12 +55,19 @@ fun EventDetailScreen(
                     )
                 },
                 navigationIcon = {
+                    var lastBackClick by remember { mutableStateOf(0L) }
                     Box(
                         modifier = Modifier
                             .padding(start = 8.dp)
                             .size(40.dp)
                             .glassCardLight()
-                            .clickable { navController.popBackStack() },
+                            .clickable {
+                                val now = System.currentTimeMillis()
+                                if (now - lastBackClick > 300) {
+                                    lastBackClick = now
+                                    navController.popBackStack()
+                                }
+                            },
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
