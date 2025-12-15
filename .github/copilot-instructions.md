@@ -19,6 +19,9 @@
 - [x] Comprehensive Testing
 	Created unit tests for ViewModels (HomeViewModel, EventDetailViewModel, CreateEditEventViewModel), UseCases (CreateEventUseCase, DeleteEventUseCase, GetEventsForDateUseCase), Repositories (EventRepositoryImpl), and Mappers (EventMapper). All 25 tests passing.
 
+- [x] Image Background Persistence Fix (NEW)
+	Fixed image backgrounds not persisting across app restarts. Solution: Copy picked images from temporary content URIs to persistent app directory (/data/data/com.indpro.calendarapp/files/backgrounds/). Updated SettingsViewModel to copy on pick, DynamicTheme to handle both file paths and content URIs, AppBackground to convert paths to URIs. Theme cascade now properly restores: IMAGE (if stored) → SOLID → FALLBACK on app restart.
+
 - [ ] Create and Run Task
 	<!--
 	Verify that all previous steps have been completed.
