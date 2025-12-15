@@ -2,6 +2,7 @@ package com.indpro.calendarapp.di
 
 import android.content.Context
 import androidx.room.Room
+import com.indpro.calendarapp.data.local.BackgroundPreferences
 import com.indpro.calendarapp.data.local.CalendarDatabase
 import com.indpro.calendarapp.data.local.EventDao
 import dagger.Module
@@ -29,4 +30,10 @@ object DatabaseModule {
     @Provides
     @Singleton
     fun provideEventDao(database: CalendarDatabase): EventDao = database.eventDao()
+
+    @Provides
+    @Singleton
+    fun provideBackgroundPreferences(@ApplicationContext context: Context): BackgroundPreferences {
+        return BackgroundPreferences(context)
+    }
 }
