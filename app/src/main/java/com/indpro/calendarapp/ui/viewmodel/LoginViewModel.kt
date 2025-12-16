@@ -9,6 +9,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -51,5 +52,15 @@ class LoginViewModel @Inject constructor(
 
     fun clearError() {
         _uiState.update { it.copy(error = null) }
+    }
+
+    fun checkExistingSession(onSessionFound: () -> Unit) {
+        viewModelScope.launch {
+            val token = tokenManager.accessToken.first()
+            if (!token.isNullOrBlank()) {
+                _uiState.update { it.copy(isSuccess = true) }
+                onSessionFound()
+            }
+        }
     }
 }

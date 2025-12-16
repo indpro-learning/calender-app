@@ -172,7 +172,7 @@ fun HomeScreen(
                                     }
                                 },
                                 shape = RoundedCornerShape(topStart = 4.dp, bottomStart = 4.dp),
-                                modifier = Modifier.size(width = 50.dp, height = 32.dp)
+                                modifier = Modifier.size(width = 65.dp, height = 32.dp)
                             ) {
                                 Text("Day", fontSize = MaterialTheme.typography.labelSmall.fontSize)
                             }
@@ -184,7 +184,7 @@ fun HomeScreen(
                                     }
                                 },
                                 shape = RoundedCornerShape(topEnd = 4.dp, bottomEnd = 4.dp),
-                                modifier = Modifier.size(width = 50.dp, height = 32.dp)
+                                modifier = Modifier.size(width = 65.dp, height = 32.dp)
                             ) {
                                 Text("Week", fontSize = MaterialTheme.typography.labelSmall.fontSize)
                             }

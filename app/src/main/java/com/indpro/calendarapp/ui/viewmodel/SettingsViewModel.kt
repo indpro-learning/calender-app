@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.indpro.calendarapp.data.datastore.TokenManager
 import com.indpro.calendarapp.data.local.BackgroundPreferences
 import com.indpro.calendarapp.domain.model.BackgroundSettings
 import com.indpro.calendarapp.domain.model.BackgroundType
@@ -33,6 +34,7 @@ class SettingsViewModel @Inject constructor(
     private val syncOutlookCalendarUseCase: SyncOutlookCalendarUseCase,
     private val backgroundPreferences: BackgroundPreferences,
     private val eventRepository: com.indpro.calendarapp.domain.repository.EventRepository,
+    private val tokenManager: TokenManager,
     @dagger.hilt.android.qualifiers.ApplicationContext
     private val appContext: Context
 ) : ViewModel() {
@@ -156,6 +158,12 @@ class SettingsViewModel @Inject constructor(
                     )
                 }
             }
+        }
+    }
+
+    fun logout() {
+        viewModelScope.launch {
+            tokenManager.clearToken()
         }
     }
 

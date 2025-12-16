@@ -72,9 +72,28 @@ fun MonthCalendarTile(
     calendarViewMode: CalendarViewMode = CalendarViewMode.MONTH,
     modifier: Modifier = Modifier
 ) {
-    val cellSize = 44.dp
-    val cellSpacing = 4.dp
-    val weekNumberWidth = 28.dp
+    // Dynamic sizing based on screen width with safe padding
+    val configuration = androidx.compose.ui.platform.LocalConfiguration.current
+    val screenWidth = configuration.screenWidthDp.dp
+    
+    // Conservative padding accounting for:
+    // - Screen edges padding (24dp)
+    // - Card padding (32dp = 16dp per side)
+    // - Safe margin for rounding (8dp)
+    val safePadding = 64.dp
+    val availableWidth = screenWidth - safePadding
+    
+    // Calculate cell size dynamically to fit screen
+    val cellSpacing = 2.dp
+    val weekNumberWidth = 22.dp
+    
+    // Total width = weekNumberWidth + (7 * cellSize) + (7 * cellSpacing)
+    // Solve for cellSize: cellSize = (availableWidth - weekNumberWidth - (7 * cellSpacing)) / 7
+    val calculatedCellSize = (availableWidth - weekNumberWidth - (cellSpacing * 7)) / 7
+    val cellSize = calculatedCellSize.coerceIn(30.dp, 44.dp)
+    
+    // Fixed grid width to prevent column alignment issues
+    val gridWidth = weekNumberWidth + (cellSize * 7) + (cellSpacing * 7)
 
     var showPicker by remember { mutableStateOf(false) }
     var selectedBounds by remember { mutableStateOf<DateCellBounds?>(null) }
@@ -151,7 +170,7 @@ fun MonthCalendarTile(
             .padding(16.dp)
             .pointerInput(Unit) {
                 detectVerticalDragGestures(
-                    onVerticalDrag = { change, dragAmount ->
+                    onVerticalDrag = { _, dragAmount ->
                         // Ignore small drags and don't trigger on tap
                         if (!gestureConsumed && kotlin.math.abs(dragAmount) > SWIPE_THRESHOLD) {
                             gestureConsumed = true
@@ -216,26 +235,31 @@ fun MonthCalendarTile(
 
         /* ========== WEEKDAY HEADERS (STATIONARY) ========== */
 
-        Row(
+        Box(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(cellSpacing)
+            contentAlignment = Alignment.Center
         ) {
-            // Week number column header (empty)
-            Box(modifier = Modifier.width(weekNumberWidth))
+            Row(
+                modifier = Modifier.width(gridWidth),
+                horizontalArrangement = Arrangement.spacedBy(cellSpacing)
+            ) {
+                // Week number column header (empty)
+                Box(modifier = Modifier.width(weekNumberWidth))
 
-            // Weekday headers
-            listOf("S", "M", "T", "W", "T", "F", "S").forEach {
-                Box(
-                    modifier = Modifier.size(cellSize),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = it,
-                        textAlign = TextAlign.Center,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
-                    )
+                // Weekday headers
+                listOf("S", "M", "T", "W", "T", "F", "S").forEach {
+                    Box(
+                        modifier = Modifier.size(cellSize),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = it,
+                            textAlign = TextAlign.Center,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
+                        )
+                    }
                 }
             }
         }
@@ -255,6 +279,7 @@ fun MonthCalendarTile(
                     cellSize = cellSize,
                     cellSpacing = cellSpacing,
                     weekNumberWidth = weekNumberWidth,
+                    gridWidth = gridWidth,
                     selectedDate = selectedDate,
                     currentYearMonth = pageYearMonth,
                     gridOrigin = gridOrigin,
@@ -269,6 +294,7 @@ fun MonthCalendarTile(
                     cellSize = cellSize,
                     cellSpacing = cellSpacing,
                     weekNumberWidth = weekNumberWidth,
+                    gridWidth = gridWidth,
                     selectedDate = selectedDate,
                     gridOrigin = gridOrigin,
                     onGridOriginChange = { gridOrigin = it },
@@ -318,6 +344,7 @@ private fun MonthGridContent(
     cellSize: Dp,
     cellSpacing: Dp,
     weekNumberWidth: Dp,
+    gridWidth: Dp,
     selectedDate: LocalDate,
     currentYearMonth: YearMonth,
     gridOrigin: IntOffset,
@@ -329,57 +356,62 @@ private fun MonthGridContent(
 ) {
     val firstDayOfMonth = currentYearMonth.atDay(1)
     val firstDayOfWeek = firstDayOfMonth.dayOfWeek.value % 7
-    val daysInMonth = currentYearMonth.lengthOfMonth()
     val totalRows = 6 // fixed to keep shape stable
 
     /* ---------- GRID WITH WEEK NUMBERS (FIXED 8-COLUMN LAYOUT) ---------- */
 
-    Box {
-        // Moving glass selector (positioned within grid, no extra padding)
-        selectedBounds?.let {
-            Box(
-                modifier = Modifier
-                    .offset { animatedOffset }
-                    .size(cellSize)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(
-                                Color.White.copy(alpha = 0.28f),
-                                Color.White.copy(alpha = 0.18f)
+    Box(
+        modifier = Modifier.fillMaxWidth(),
+        contentAlignment = Alignment.Center
+    ) {
+        Box {
+            // Moving glass selector (positioned within grid, no extra padding)
+            selectedBounds?.let {
+                Box(
+                    modifier = Modifier
+                        .offset { animatedOffset }
+                        .size(cellSize)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(
+                                    Color.White.copy(alpha = 0.28f),
+                                    Color.White.copy(alpha = 0.18f)
+                                )
                             )
                         )
-                    )
-                    .border(
-                        1.dp,
-                        Color.White.copy(alpha = 0.35f),
-                        RoundedCornerShape(10.dp)
-                    )
-            )
-        }
-
-        Column(
-            modifier = Modifier.onGloballyPositioned { coords ->
-                val pos = coords.positionInRoot()
-                onGridOriginChange(
-                    IntOffset(
-                        pos.x.roundToInt(),
-                        pos.y.roundToInt()
-                    )
+                        .border(
+                            1.dp,
+                            Color.White.copy(alpha = 0.35f),
+                            RoundedCornerShape(10.dp)
+                        )
                 )
             }
-        ) {
-            // Start from the first visible cell (may include previous/next month) and render 6 rows * 7 columns
-            val startDate = firstDayOfMonth.minusDays(firstDayOfWeek.toLong())
 
-            repeat(totalRows) { week ->
-                val weekStartDate = startDate.plusDays((week * 7).toLong())
-                val isoWeekNumber = weekStartDate.get(WeekFields.ISO.weekOfWeekBasedYear())
+            Column(
+                modifier = Modifier
+                    .width(gridWidth)
+                    .onGloballyPositioned { coords ->
+                        val pos = coords.positionInRoot()
+                        onGridOriginChange(
+                            IntOffset(
+                                pos.x.roundToInt(),
+                                pos.y.roundToInt()
+                            )
+                        )
+                    }
+            ) {
+                // Start from the first visible cell (may include previous/next month) and render 6 rows * 7 columns
+                val startDate = firstDayOfMonth.minusDays(firstDayOfWeek.toLong())
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(cellSpacing)
-                ) {
+                repeat(totalRows) { week ->
+                    val weekStartDate = startDate.plusDays((week * 7).toLong())
+                    val isoWeekNumber = weekStartDate.get(WeekFields.ISO.weekOfWeekBasedYear())
+
+                    Row(
+                        modifier = Modifier.width(gridWidth),
+                        horizontalArrangement = Arrangement.spacedBy(cellSpacing)
+                    ) {
                     // Week number column (fixed width)
                     Box(
                         modifier = Modifier
@@ -411,6 +443,7 @@ private fun MonthGridContent(
                             date = date,
                             size = cellSize,
                             isSelected = isSelected,
+                            isClickable = inMonth,
                             gridOrigin = gridOrigin,
                             onDateSelected = onDateSelected,
                             onPositioned = {
@@ -425,6 +458,7 @@ private fun MonthGridContent(
             }
         }
     }
+    }
 }
 
 /* ============================================================
@@ -436,6 +470,7 @@ private fun WeekGridContent(
     cellSize: Dp,
     cellSpacing: Dp,
     weekNumberWidth: Dp,
+    gridWidth: Dp,
     selectedDate: LocalDate,
     gridOrigin: IntOffset,
     onGridOriginChange: (IntOffset) -> Unit,
@@ -449,47 +484,53 @@ private fun WeekGridContent(
 
     /* ---------- SINGLE WEEK ROW (FIXED 8-COLUMN LAYOUT) ---------- */
 
-    Box {
-        // Moving glass selector (positioned within grid, no extra padding)
-        selectedBounds?.let {
-            Box(
-                modifier = Modifier
-                    .offset { animatedOffset }
-                    .size(cellSize)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(
-                                Color.White.copy(alpha = 0.28f),
-                                Color.White.copy(alpha = 0.18f)
+    Box(
+        modifier = Modifier.fillMaxWidth(),
+        contentAlignment = Alignment.Center
+    ) {
+        Box {
+            // Moving glass selector (positioned within grid, no extra padding)
+            selectedBounds?.let {
+                Box(
+                    modifier = Modifier
+                        .offset { animatedOffset }
+                        .size(cellSize)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(
+                                    Color.White.copy(alpha = 0.28f),
+                                    Color.White.copy(alpha = 0.18f)
+                                )
                             )
                         )
-                    )
-                    .border(
-                        1.dp,
-                        Color.White.copy(alpha = 0.35f),
-                        RoundedCornerShape(10.dp)
-                    )
-            )
-        }
-
-        Column(
-            modifier = Modifier.onGloballyPositioned { coords ->
-                val pos = coords.positionInRoot()
-                onGridOriginChange(
-                    IntOffset(
-                        pos.x.roundToInt(),
-                        pos.y.roundToInt()
-                    )
+                        .border(
+                            1.dp,
+                            Color.White.copy(alpha = 0.35f),
+                            RoundedCornerShape(10.dp)
+                        )
                 )
             }
-        ) {
-            val isoWeekNumber = weekStartDate.get(WeekFields.ISO.weekOfWeekBasedYear())
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(cellSpacing)
+            Column(
+                modifier = Modifier
+                    .width(gridWidth)
+                    .onGloballyPositioned { coords ->
+                        val pos = coords.positionInRoot()
+                        onGridOriginChange(
+                            IntOffset(
+                                pos.x.roundToInt(),
+                                pos.y.roundToInt()
+                            )
+                        )
+                    }
             ) {
+                val isoWeekNumber = weekStartDate.get(WeekFields.ISO.weekOfWeekBasedYear())
+
+                Row(
+                    modifier = Modifier.width(gridWidth),
+                    horizontalArrangement = Arrangement.spacedBy(cellSpacing)
+                ) {
                 // Week number column (fixed width)
                 Box(
                     modifier = Modifier
@@ -526,6 +567,7 @@ private fun WeekGridContent(
             }
         }
     }
+    }
 }
 
 /* ============================================================
@@ -537,6 +579,7 @@ private fun DateCell(
     date: LocalDate,
     size: Dp,
     isSelected: Boolean,
+    isClickable: Boolean = true,
     gridOrigin: IntOffset,
     onDateSelected: (LocalDate) -> Unit,
     onPositioned: (DateCellBounds) -> Unit,
@@ -569,7 +612,10 @@ private fun DateCell(
                     )
                 )
             }
-            .clickable { onDateSelected(date) },
+            .then(
+                if (isClickable) Modifier.clickable { onDateSelected(date) }
+                else Modifier
+            ),
         contentAlignment = Alignment.Center
     ) {
         Text(

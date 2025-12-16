@@ -73,14 +73,14 @@ fun Modifier.glassCard() = this.composed {
     val outline = MaterialTheme.colorScheme.outline
     
     this.drawBehind {
-        // White glass background - increased opacity for better text contrast
+        // White glass background - reduced opacity for glassy appearance
         drawRoundRect(
-            color = Color.White.copy(alpha = 0.35f),
+            color = Color.White.copy(alpha = 0.18f),
             cornerRadius = androidx.compose.ui.geometry.CornerRadius(16.dp.toPx())
         )
         // Theme-aware border
         drawRoundRect(
-            color = outline.copy(alpha = 0.4f),
+            color = outline.copy(alpha = 0.3f),
             cornerRadius = androidx.compose.ui.geometry.CornerRadius(16.dp.toPx()),
             style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5.dp.toPx())
         )
@@ -91,14 +91,14 @@ fun Modifier.glassCardLight() = this.composed {
     val outline = MaterialTheme.colorScheme.outline
     
     this.drawBehind {
-        // White glass background - increased opacity for better text contrast
+        // White glass background - reduced opacity for glassy appearance
         drawRoundRect(
-            color = Color.White.copy(alpha = 0.25f),
+            color = Color.White.copy(alpha = 0.12f),
             cornerRadius = androidx.compose.ui.geometry.CornerRadius(12.dp.toPx())
         )
         // Theme-aware border
         drawRoundRect(
-            color = outline.copy(alpha = 0.35f),
+            color = outline.copy(alpha = 0.25f),
             cornerRadius = androidx.compose.ui.geometry.CornerRadius(12.dp.toPx()),
             style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx())
         )

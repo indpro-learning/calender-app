@@ -33,6 +33,15 @@ fun LoginScreen(
     var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
 
+    // Check for existing session on app start
+    LaunchedEffect(Unit) {
+        viewModel.checkExistingSession {
+            navController.navigate("home") {
+                popUpTo(0) { inclusive = true }
+            }
+        }
+    }
+
     // Navigate to home on success
     LaunchedEffect(uiState.isSuccess) {
         if (uiState.isSuccess) {
