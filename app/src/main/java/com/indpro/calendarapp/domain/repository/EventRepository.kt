@@ -10,5 +10,6 @@ interface EventRepository {
     suspend fun insertEvent(event: CalendarEvent)
     suspend fun updateEvent(event: CalendarEvent)
     suspend fun deleteEvent(id: String)
+    suspend fun deleteEventsBySource(source: String)
     fun searchEvents(query: String): Flow<List<CalendarEvent>>
 }

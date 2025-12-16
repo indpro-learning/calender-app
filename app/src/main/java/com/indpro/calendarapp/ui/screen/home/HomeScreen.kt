@@ -45,13 +45,16 @@ import androidx.compose.material3.TextButton
 import androidx.navigation.NavController
 import com.indpro.calendarapp.domain.model.CalendarEvent
 import com.indpro.calendarapp.ui.component.WheelPicker
-import com.indpro.calendarapp.ui.component.RotatingFAB
+import com.indpro.calendarapp.ui.component.StaticFAB
 import com.indpro.calendarapp.ui.component.MonthCalendarTile
+import com.indpro.calendarapp.ui.component.CalendarViewMode
 import com.indpro.calendarapp.ui.navigation.Screen
 import com.indpro.calendarapp.ui.theme.*
 import com.indpro.calendarapp.ui.viewmodel.HomeViewModel
+import com.indpro.calendarapp.ui.viewmodel.EventListMode
 import java.time.LocalDate
 import java.time.YearMonth
+import java.time.temporal.WeekFields
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -114,7 +117,7 @@ fun HomeScreen(
                     )
                 },
                 floatingActionButton = {
-                    RotatingFAB(
+                    StaticFAB(
                         onClick = {
                             navController.navigate(
                                 Screen.CreateEvent.createRoute(
@@ -139,21 +142,60 @@ fun HomeScreen(
                         onDateSelected = viewModel::onDateSelected,
                         onMonthYearSelected = viewModel::onMonthYearSelected,
                         onPreviousMonth = viewModel::onPreviousMonth,
-                        onNextMonth = viewModel::onNextMonth
+                        onNextMonth = viewModel::onNextMonth,
+                        onCalendarViewModeChanged = { /* TODO: implement week view */ }
                     )
 
                     Spacer(Modifier.height(24.dp))
 
-                    Text(
-                        "Events",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            "Events",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+
+                        // Event List Mode Toggle Button
+                        SingleChoiceSegmentedButtonRow(
+                            modifier = Modifier.height(32.dp)
+                        ) {
+                            SegmentedButton(
+                                selected = uiState.eventListMode == EventListMode.DAY,
+                                onClick = {
+                                    if (uiState.eventListMode != EventListMode.DAY) {
+                                        viewModel.toggleEventListMode()
+                                    }
+                                },
+                                shape = RoundedCornerShape(topStart = 4.dp, bottomStart = 4.dp),
+                                modifier = Modifier.size(width = 50.dp, height = 32.dp)
+                            ) {
+                                Text("Day", fontSize = MaterialTheme.typography.labelSmall.fontSize)
+                            }
+                            SegmentedButton(
+                                selected = uiState.eventListMode == EventListMode.WEEK,
+                                onClick = {
+                                    if (uiState.eventListMode != EventListMode.WEEK) {
+                                        viewModel.toggleEventListMode()
+                                    }
+                                },
+                                shape = RoundedCornerShape(topEnd = 4.dp, bottomEnd = 4.dp),
+                                modifier = Modifier.size(width = 50.dp, height = 32.dp)
+                            ) {
+                                Text("Week", fontSize = MaterialTheme.typography.labelSmall.fontSize)
+                            }
+                        }
+                    }
 
                     EventsList(
                         events = uiState.events,
                         isLoading = uiState.isLoadingEvents,
+                        selectedDate = uiState.selectedDate,
+                        eventListMode = uiState.eventListMode,
                         onEventClick = {
                             navController.navigate(
                                 Screen.EventDetail.createRoute(it.id)
@@ -197,6 +239,8 @@ private fun AmbientOrb(
 fun EventsList(
     events: List<CalendarEvent>,
     isLoading: Boolean,
+    selectedDate: LocalDate,
+    eventListMode: EventListMode,
     onEventClick: (CalendarEvent) -> Unit
 ) {
     Box(
@@ -215,13 +259,14 @@ fun EventsList(
 
             events.isEmpty() -> {
                 Text(
-                    "No events for this day",
+                    "No events",
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                     modifier = Modifier.align(Alignment.Center)
                 )
             }
 
-            else -> {
+            eventListMode == EventListMode.DAY -> {
+                // DAY MODE: Show all events for selected date
                 LazyColumn(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
@@ -235,6 +280,56 @@ fun EventsList(
                                     )
                         ) {
                             EventCard(event, onClick = { onEventClick(event) })
+                        }
+                    }
+                }
+            }
+
+            else -> {
+                // WEEK MODE: Group events by date for the week
+                val weekStart = selectedDate.with(WeekFields.ISO.dayOfWeek(), 1)
+                val weekEnd = weekStart.plusDays(6)
+                val eventsByDate = events
+                    .filter { event ->
+                        val eventDate = event.startTime.toLocalDate()
+                        eventDate >= weekStart && eventDate <= weekEnd
+                    }
+                    .groupBy { it.startTime.toLocalDate() }
+                    .toSortedMap()
+
+                if (eventsByDate.isEmpty()) {
+                    Text(
+                        "No events this week",
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                        modifier = Modifier.align(Alignment.Center)
+                    )
+                } else {
+                    LazyColumn(
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        eventsByDate.forEach { (eventDate, dateEvents) ->
+                            item(key = eventDate) {
+                                Column(
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    // Date header
+                                    Text(
+                                        text = java.time.format.DateTimeFormatter.ofPattern("EEE, MMM d").format(eventDate),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                                        fontWeight = FontWeight.SemiBold,
+                                        modifier = Modifier.padding(start = 4.dp, top = 8.dp)
+                                    )
+
+                                    // Events for this date
+                                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        dateEvents.forEachIndexed { i, event ->
+                                            EventCard(event, onClick = { onEventClick(event) })
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
                 }

@@ -37,4 +37,7 @@ interface EventDao {
 
     @Query("SELECT * FROM calendar_events WHERE source = :source")
     fun getEventsBySource(source: String): Flow<List<EventEntity>>
+
+    @Query("DELETE FROM calendar_events WHERE source = :source")
+    suspend fun deleteEventsBySource(source: String)
 }

@@ -13,6 +13,15 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 import javax.inject.Inject
 
+/* ============================================================
+   EVENT LIST VIEW MODE ENUM
+============================================================ */
+
+enum class EventListMode {
+    DAY,
+    WEEK
+}
+
 data class HomeUiState(
     val isLoading: Boolean = false,
     val isLoadingEvents: Boolean = false,
@@ -20,7 +29,8 @@ data class HomeUiState(
     val previousSelectedDate: LocalDate? = null,
     val currentYearMonth: java.time.YearMonth = java.time.YearMonth.now(),
     val events: List<CalendarEvent> = emptyList(),
-    val error: String? = null
+    val error: String? = null,
+    val eventListMode: EventListMode = EventListMode.DAY
 )
 
 @HiltViewModel
@@ -66,6 +76,14 @@ class HomeViewModel @Inject constructor(
 
     fun onMonthYearSelected(yearMonth: java.time.YearMonth) {
         _uiState.update { it.copy(currentYearMonth = yearMonth) }
+    }
+
+    fun toggleEventListMode() {
+        _uiState.update {
+            it.copy(
+                eventListMode = if (it.eventListMode == EventListMode.DAY) EventListMode.WEEK else EventListMode.DAY
+            )
+        }
     }
 
     private fun loadEventsForDate(date: LocalDate) {

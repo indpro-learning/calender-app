@@ -60,7 +60,16 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
     // Apply animated theme ONCE at app root
     com.indpro.calendarapp.ui.theme.AnimatedTheme(theme = finalTheme) {
         com.indpro.calendarapp.ui.component.AppBackground(backgroundSettings = backgroundSettings) {
-            NavHost(navController = navController, startDestination = Screen.Home.route) {
+            NavHost(navController = navController, startDestination = Screen.Login.route) {
+                // Auth screens
+                composable(Screen.Login.route) {
+                    com.indpro.calendarapp.ui.screen.auth.LoginScreen(navController = navController)
+                }
+                composable(Screen.Register.route) {
+                    com.indpro.calendarapp.ui.screen.auth.RegisterScreen(navController = navController)
+                }
+                
+                // Main app screens
                 composable(Screen.Home.route) {
                     HomeScreen(navController = navController)
                 }

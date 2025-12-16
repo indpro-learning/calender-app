@@ -32,6 +32,7 @@ class SettingsViewModel @Inject constructor(
     private val syncPhoneCalendarUseCase: SyncPhoneCalendarUseCase,
     private val syncOutlookCalendarUseCase: SyncOutlookCalendarUseCase,
     private val backgroundPreferences: BackgroundPreferences,
+    private val eventRepository: com.indpro.calendarapp.domain.repository.EventRepository,
     @dagger.hilt.android.qualifiers.ApplicationContext
     private val appContext: Context
 ) : ViewModel() {
@@ -108,6 +109,50 @@ class SettingsViewModel @Inject constructor(
                     it.copy(
                         isSyncing = false,
                         error = e.message ?: "Unknown error"
+                    )
+                }
+            }
+        }
+    }
+
+    fun deletePhoneCalendarData() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSyncing = true, error = null) }
+            try {
+                eventRepository.deleteEventsBySource("PHONE_CALENDAR")
+                _uiState.update {
+                    it.copy(
+                        isSyncing = false,
+                        lastSyncMessage = "Phone calendar data deleted"
+                    )
+                }
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isSyncing = false,
+                        error = e.message ?: "Delete failed"
+                    )
+                }
+            }
+        }
+    }
+
+    fun deleteOutlookCalendarData() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSyncing = true, error = null) }
+            try {
+                eventRepository.deleteEventsBySource("OUTLOOK")
+                _uiState.update {
+                    it.copy(
+                        isSyncing = false,
+                        lastSyncMessage = "Outlook calendar data deleted"
+                    )
+                }
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isSyncing = false,
+                        error = e.message ?: "Delete failed"
                     )
                 }
             }

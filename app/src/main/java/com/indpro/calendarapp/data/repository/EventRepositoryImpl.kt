@@ -35,6 +35,10 @@ class EventRepositoryImpl @Inject constructor(
         eventDao.deleteEvent(id)
     }
 
+    override suspend fun deleteEventsBySource(source: String) {
+        eventDao.deleteEventsBySource(source)
+    }
+
     override fun searchEvents(query: String): Flow<List<CalendarEvent>> =
         eventDao.searchEvents(query).map { entities ->
             entities.map { eventMapper.toDomainModel(it) }

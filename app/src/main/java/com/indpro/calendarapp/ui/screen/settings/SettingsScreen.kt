@@ -24,7 +24,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -64,15 +66,8 @@ fun SettingsScreen(
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
     val uiState = viewModel.uiState.collectAsState().value
-    
-    val imagePickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetContent()
-    ) { uri: Uri? ->
-        uri?.let {
-            viewModel.updateBackgroundType(BackgroundType.IMAGE)
-            viewModel.updateImageUri(it.toString())
-        }
-    }
+    var deletePhoneCalendarConfirm by remember { mutableStateOf(false) }
+    var deleteOutlookCalendarConfirm by remember { mutableStateOf(false) }
 
     Box(
         modifier = Modifier.fillMaxSize()
@@ -177,48 +172,6 @@ fun SettingsScreen(
                     }
                     
                     item {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .glassCard()
-                                .padding(16.dp)
-                        ) {
-                            Column {
-                                Text(
-                                    text = "Image Background",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Spacer(modifier = Modifier.height(8.dp))
-                                Text(
-                                    text = "Choose an image from your device",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
-                                )
-                                Spacer(modifier = Modifier.height(12.dp))
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .glassButton()
-                                        .clickable { imagePickerLauncher.launch("image/*") }
-                                        .padding(vertical = 12.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        if (uiState.backgroundSettings.type == BackgroundType.IMAGE && 
-                                            uiState.backgroundSettings.imageUri != null) 
-                                            "Change Image" else "Select Image",
-                                        color = Color.White,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                }
-                            }
-                        }
-                        Spacer(modifier = Modifier.height(24.dp))
-                    }
-                    
-                    item {
                         Text(
                             text = "Sync Options",
                             style = MaterialTheme.typography.headlineSmall,
@@ -270,6 +223,21 @@ fun SettingsScreen(
                                         )
                                     }
                                 }
+                                Spacer(modifier = Modifier.height(12.dp))
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .glassCardLight()
+                                        .clickable(enabled = !uiState.isSyncing) { deletePhoneCalendarConfirm = true }
+                                        .padding(vertical = 12.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        "Delete Phone Calendar Data",
+                                        color = MaterialTheme.colorScheme.error,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                }
                             }
                         }
                         Spacer(modifier = Modifier.height(16.dp))
@@ -307,6 +275,21 @@ fun SettingsScreen(
                                         "Sync Outlook Calendar",
                                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
                                         fontWeight = FontWeight.Medium
+                                    )
+                                }
+                                Spacer(modifier = Modifier.height(12.dp))
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .glassCardLight()
+                                        .clickable(enabled = !uiState.isSyncing) { deleteOutlookCalendarConfirm = true }
+                                        .padding(vertical = 12.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        "Delete Outlook Calendar Data",
+                                        color = MaterialTheme.colorScheme.error,
+                                        fontWeight = FontWeight.SemiBold
                                     )
                                 }
                             }
@@ -352,6 +335,54 @@ fun SettingsScreen(
                     }
                 }
             }
+        }
+
+        // Delete Phone Calendar Confirmation Dialog
+        if (deletePhoneCalendarConfirm) {
+            AlertDialog(
+                onDismissRequest = { deletePhoneCalendarConfirm = false },
+                title = { Text("Delete Phone Calendar Data?") },
+                text = { Text("This will permanently remove all phone calendar events. This action cannot be undone.") },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            deletePhoneCalendarConfirm = false
+                            viewModel.deletePhoneCalendarData()
+                        }
+                    ) {
+                        Text("Delete", color = MaterialTheme.colorScheme.error)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { deletePhoneCalendarConfirm = false }) {
+                        Text("Cancel", color = Color.White)
+                    }
+                }
+            )
+        }
+
+        // Delete Outlook Calendar Confirmation Dialog
+        if (deleteOutlookCalendarConfirm) {
+            AlertDialog(
+                onDismissRequest = { deleteOutlookCalendarConfirm = false },
+                title = { Text("Delete Outlook Calendar Data?") },
+                text = { Text("This will permanently remove all Outlook calendar events. This action cannot be undone.") },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            deleteOutlookCalendarConfirm = false
+                            viewModel.deleteOutlookCalendarData()
+                        }
+                    ) {
+                        Text("Delete", color = MaterialTheme.colorScheme.error)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { deleteOutlookCalendarConfirm = false }) {
+                        Text("Cancel", color = Color.White)
+                    }
+                }
+            )
         }
     }
 }
