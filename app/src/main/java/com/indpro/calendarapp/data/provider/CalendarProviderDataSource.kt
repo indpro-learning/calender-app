@@ -11,6 +11,8 @@ import androidx.core.content.ContextCompat
 import com.indpro.calendarapp.domain.model.CalendarEvent
 import com.indpro.calendarapp.domain.model.EventSource
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.time.ZoneId
 import javax.inject.Inject
 
@@ -30,7 +32,7 @@ class CalendarProviderDataSource @Inject constructor(
                 ) == PackageManager.PERMISSION_GRANTED
     }
 
-    fun readPhoneCalendarEvents(): List<CalendarEvent> {
+    suspend fun readPhoneCalendarEvents(): List<CalendarEvent> = withContext(Dispatchers.IO) {
         if (!hasCalendarPermission()) {
             throw SecurityException("Calendar permissions not granted")
         }
@@ -92,10 +94,10 @@ class CalendarProviderDataSource @Inject constructor(
             }
         }
 
-        return events
+        events
     }
 
-    fun insertEventToPhoneCalendar(event: CalendarEvent): Long {
+    suspend fun insertEventToPhoneCalendar(event: CalendarEvent): Long = withContext(Dispatchers.IO) {
         if (!hasCalendarPermission()) {
             throw SecurityException("Calendar permissions not granted")
         }
@@ -120,15 +122,15 @@ class CalendarProviderDataSource @Inject constructor(
         }
 
         val uri = contentResolver.insert(CalendarContract.Events.CONTENT_URI, values)
-        return uri?.let { ContentUris.parseId(it) } ?: -1
+        uri?.let { ContentUris.parseId(it) } ?: -1
     }
 
-    fun updateEventInPhoneCalendar(event: CalendarEvent): Int {
+    suspend fun updateEventInPhoneCalendar(event: CalendarEvent): Int = withContext(Dispatchers.IO) {
         if (!hasCalendarPermission()) {
             throw SecurityException("Calendar permissions not granted")
         }
 
-        val remoteId = event.remoteId?.toLongOrNull() ?: return 0
+        val remoteId = event.remoteId?.toLongOrNull() ?: return@withContext 0
 
         val values = ContentValues().apply {
             put(CalendarContract.Events.TITLE, event.title)
@@ -146,17 +148,17 @@ class CalendarProviderDataSource @Inject constructor(
         }
 
         val uri = ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, remoteId)
-        return contentResolver.update(uri, values, null, null)
+        contentResolver.update(uri, values, null, null)
     }
 
-    fun deleteEventFromPhoneCalendar(remoteId: String): Int {
+    suspend fun deleteEventFromPhoneCalendar(remoteId: String): Int = withContext(Dispatchers.IO) {
         if (!hasCalendarPermission()) {
             throw SecurityException("Calendar permissions not granted")
         }
 
-        val id = remoteId.toLongOrNull() ?: return 0
+        val id = remoteId.toLongOrNull() ?: return@withContext 0
         val uri = ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, id)
-        return contentResolver.delete(uri, null, null)
+        contentResolver.delete(uri, null, null)
     }
 
     private fun getPrimaryCalendarId(): Long? {

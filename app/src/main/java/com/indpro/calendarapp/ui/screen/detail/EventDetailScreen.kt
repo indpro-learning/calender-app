@@ -10,10 +10,20 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.*
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -26,6 +36,8 @@ import com.indpro.calendarapp.ui.theme.glassCard
 import com.indpro.calendarapp.ui.theme.glassCardLight
 import com.indpro.calendarapp.ui.theme.glassTopBar
 import com.indpro.calendarapp.ui.viewmodel.EventDetailViewModel
+import com.indpro.calendarapp.ui.component.ShimmerEventDetail
+import com.indpro.calendarapp.ui.component.ShimmerEventDetail
 import java.time.format.DateTimeFormatter
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -36,6 +48,17 @@ fun EventDetailScreen(
 ) {
     val uiState = viewModel.uiState.collectAsState().value
     var showDeleteDialog by remember { mutableStateOf(false) }
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    LaunchedEffect(uiState.snackbarMessage) {
+        uiState.snackbarMessage?.let { message ->
+            snackbarHostState.showSnackbar(
+                message = message,
+                duration = SnackbarDuration.Short
+            )
+            viewModel.clearSnackbar()
+        }
+    }
 
     LaunchedEffect(uiState.isDeleted) {
         if (uiState.isDeleted) {
@@ -45,6 +68,16 @@ fun EventDetailScreen(
 
     Scaffold(
         containerColor = Color.Transparent,
+        snackbarHost = {
+            SnackbarHost(hostState = snackbarHostState) { data ->
+                Snackbar(
+                    snackbarData = data,
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    shape = RoundedCornerShape(12.dp)
+                )
+            }
+        },
         topBar = {
             TopAppBar(
                 title = {
@@ -86,7 +119,7 @@ fun EventDetailScreen(
                                 .glassCardLight()
                                 .clickable {
                                     navController.navigate(
-                                        Screen.CreateEvent.createRoute(event.id)
+                                        Screen.CreateEvent.createRoute(eventId = event.id)
                                     )
                                 },
                             contentAlignment = Alignment.Center
@@ -128,14 +161,7 @@ fun EventDetailScreen(
         ) {
             when {
                 uiState.isLoading -> {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        CircularProgressIndicator(
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
+                    ShimmerEventDetail()
                 }
 
                 uiState.error != null -> {
@@ -160,7 +186,11 @@ fun EventDetailScreen(
 
     /* ---------- DELETE CONFIRMATION ---------- */
 
-    if (showDeleteDialog) {
+    AnimatedVisibility(
+        visible = showDeleteDialog,
+        enter = fadeIn(animationSpec = tween(180)) + scaleIn(initialScale = 0.95f, animationSpec = tween(180)),
+        exit = fadeOut(animationSpec = tween(150)) + scaleOut(targetScale = 0.95f, animationSpec = tween(150))
+    ) {
         AlertDialog(
             onDismissRequest = { showDeleteDialog = false },
             containerColor = MaterialTheme.colorScheme.surface,

@@ -6,8 +6,8 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 
-@Database(entities = [EventEntity::class], version = 1, exportSchema = false)
-@TypeConverters(RoomTypeConverters::class)
+@Database(entities = [EventEntity::class], version = 3, exportSchema = false)
+@TypeConverters(RoomTypeConverters::class, EventConverters::class)
 abstract class CalendarDatabase : RoomDatabase() {
     abstract fun eventDao(): EventDao
 

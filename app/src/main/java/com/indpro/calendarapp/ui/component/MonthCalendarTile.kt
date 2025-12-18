@@ -1,8 +1,12 @@
 package com.indpro.calendarapp.ui.component
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.ExperimentalFoundationApi
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.debounce
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -18,11 +22,14 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.text.font.FontWeight
@@ -34,6 +41,7 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.temporal.WeekFields
 import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /* ============================================================
@@ -96,19 +104,22 @@ fun MonthCalendarTile(
     val gridWidth = weekNumberWidth + (cellSize * 7) + (cellSpacing * 7)
 
     var showPicker by remember { mutableStateOf(false) }
-    var selectedBounds by remember { mutableStateOf<DateCellBounds?>(null) }
-    var gridOrigin by remember { mutableStateOf(IntOffset.Zero) }
 
-    // Pager state for month navigation (smooth animation, no flicker)
+    // Pager state with optimized snap behavior for rapid swiping
     val initialPage = 1000
-    val pagerState = rememberPagerState(initialPage = initialPage) { 3000 }
+    val pagerState = rememberPagerState(
+        initialPage = initialPage,
+        pageCount = { 3000 }
+    )
     val scope = rememberCoroutineScope()
     var syncing by remember { mutableStateOf(false) }
 
-    // Base month kept stable; pager supplies relative offset
+    // Base month kept stable; use derivedStateOf for computed values
     var baseMonth by remember { mutableStateOf(currentYearMonth) }
-    val pageOffset = pagerState.currentPage - initialPage
-    val displayYearMonth = baseMonth.plusMonths(pageOffset.toLong())
+    val pageOffset = remember(pagerState.currentPage) { pagerState.currentPage - initialPage }
+    val displayYearMonth = remember(baseMonth, pageOffset) { 
+        baseMonth.plusMonths(pageOffset.toLong()) 
+    }
 
     // External month changes (e.g., selecting from dialog) reset pager to center without animation
     LaunchedEffect(currentYearMonth) {
@@ -120,79 +131,84 @@ fun MonthCalendarTile(
         }
     }
 
+    // Track view mode to prevent auto-switching
+    var lastViewMode by remember { mutableStateOf(calendarViewMode) }
+    
+    // Debounced date selection for rapid clicks
+    val dateSelectionFlow = remember { MutableSharedFlow<LocalDate>(extraBufferCapacity = 1) }
+    
+    LaunchedEffect(calendarViewMode) {
+        lastViewMode = calendarViewMode
+    }
+    
+    @OptIn(FlowPreview::class)
+    LaunchedEffect(Unit) {
+        dateSelectionFlow
+            .debounce(50) // 50ms debounce for rapid clicks
+            .collect { date ->
+                onDateSelected(date)
+            }
+    }
+
     // Notify ViewModel when user swipes pages (only once per gesture), then snap pager back to center
     LaunchedEffect(pagerState.currentPage) {
         if (!syncing) {
             val offset = pagerState.currentPage - initialPage
             if (offset != 0) {
                 syncing = true
-                val newMonth = baseMonth.plusMonths(offset.toLong())
-                val safeDay = minOf(selectedDate.dayOfMonth, newMonth.lengthOfMonth())
-                baseMonth = newMonth
-                onMonthYearSelected(newMonth)
-                onDateSelected(newMonth.atDay(safeDay))
+                if (lastViewMode == CalendarViewMode.WEEK) {
+                    // In WEEK mode: change by 7 days (one week)
+                    val newDate = selectedDate.plusWeeks(offset.toLong())
+                    val newMonth = YearMonth.from(newDate)
+                    baseMonth = newMonth
+                    onMonthYearSelected(newMonth)
+                    onDateSelected(newDate)
+                } else {
+                    // In MONTH mode: change by one month
+                    val newMonth = baseMonth.plusMonths(offset.toLong())
+                    val safeDay = minOf(selectedDate.dayOfMonth, newMonth.lengthOfMonth())
+                    baseMonth = newMonth
+                    onMonthYearSelected(newMonth)
+                    onDateSelected(newMonth.atDay(safeDay))
+                }
                 pagerState.scrollToPage(initialPage)
                 syncing = false
             }
         }
     }
 
-    val firstDayOfMonth = displayYearMonth.atDay(1)
-    val firstDayOfWeek = firstDayOfMonth.dayOfWeek.value % 7
-    val daysInMonth = displayYearMonth.lengthOfMonth()
+    val firstDayOfMonth = remember(displayYearMonth) { displayYearMonth.atDay(1) }
+    val firstDayOfWeek = remember(firstDayOfMonth) { firstDayOfMonth.dayOfWeek.value % 7 }
+    val daysInMonth = remember(displayYearMonth) { displayYearMonth.lengthOfMonth() }
 
-    // Calculate visible date range (always 6 rows to keep shape stable)
-    val totalRows = maxOf(6, (daysInMonth + firstDayOfWeek + 6) / 7)
-    val visibleStartDate = firstDayOfMonth.minusDays(firstDayOfWeek.toLong())
-    val visibleEndDate = visibleStartDate.plusDays((totalRows * 7 - 1).toLong())
+    // Calculate visible date range using derivedStateOf for optimization
+    val dateRangeData = remember(firstDayOfMonth, firstDayOfWeek, daysInMonth) {
+        derivedStateOf {
+            val totalRows = maxOf(6, (daysInMonth + firstDayOfWeek + 6) / 7)
+            val visibleStartDate = firstDayOfMonth.minusDays(firstDayOfWeek.toLong())
+            val visibleEndDate = visibleStartDate.plusDays((totalRows * 7 - 1).toLong())
+            Triple(totalRows, visibleStartDate, visibleEndDate)
+        }
+    }.value
+    val (totalRows, visibleStartDate, visibleEndDate) = dateRangeData
 
     LaunchedEffect(visibleStartDate, visibleEndDate) {
         onVisibleDateRangeChanged(visibleStartDate, visibleEndDate)
     }
 
-    val animatedOffset by animateIntOffsetAsState(
-        targetValue = selectedBounds?.offset ?: IntOffset.Zero,
-        animationSpec = spring(
-            stiffness = Spring.StiffnessMediumLow,
-            dampingRatio = Spring.DampingRatioMediumBouncy
-        ),
-        label = "selectorOffset"
-    )
-
-    // Vertical swipe gesture detection for Month ↔ Week switching
-    val SWIPE_THRESHOLD = 80f
-    var gestureConsumed by remember { mutableStateOf(false) }
-
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .glassCard()
-            .padding(16.dp)
-            .pointerInput(Unit) {
-                detectVerticalDragGestures(
-                    onVerticalDrag = { _, dragAmount ->
-                        // Ignore small drags and don't trigger on tap
-                        if (!gestureConsumed && kotlin.math.abs(dragAmount) > SWIPE_THRESHOLD) {
-                            gestureConsumed = true
-                            when {
-                                dragAmount < -SWIPE_THRESHOLD -> {
-                                    // Swipe UP: Month → Week
-                                    if (calendarViewMode == CalendarViewMode.MONTH) {
-                                        onCalendarViewModeChanged(CalendarViewMode.WEEK)
-                                    }
-                                }
-                                dragAmount > SWIPE_THRESHOLD -> {
-                                    // Swipe DOWN: Week → Month
-                                    if (calendarViewMode == CalendarViewMode.WEEK) {
-                                        onCalendarViewModeChanged(CalendarViewMode.MONTH)
-                                    }
-                                }
-                            }
-                        }
-                    }
+    Box(modifier = modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .glassCard()
+                .padding(16.dp)
+                .animateContentSize(
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioMediumBouncy,
+                        stiffness = Spring.StiffnessMedium
+                    )
                 )
-            }
-    ) {
+        ) {
         /* ========== HEADER ========== */
 
         Row(
@@ -202,7 +218,7 @@ fun MonthCalendarTile(
         ) {
             NavIconButton(
                 icon = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
-                contentDescription = "Previous Month",
+                contentDescription = if (calendarViewMode == CalendarViewMode.WEEK) "Previous Week" else "Previous Month",
                 onClick = {
                     scope.launch {
                         pagerState.animateScrollToPage(pagerState.currentPage - 1)
@@ -211,9 +227,17 @@ fun MonthCalendarTile(
             )
 
             Text(
-                text = displayYearMonth.format(
-                    java.time.format.DateTimeFormatter.ofPattern("MMMM yyyy")
-                ),
+                text = if (calendarViewMode == CalendarViewMode.WEEK) {
+                    val weekStart = selectedDate.with(WeekFields.ISO.dayOfWeek(), 1)
+                    val weekEnd = weekStart.plusDays(6)
+                    if (weekStart.month == weekEnd.month) {
+                        weekStart.format(java.time.format.DateTimeFormatter.ofPattern("MMMM yyyy"))
+                    } else {
+                        "${weekStart.format(java.time.format.DateTimeFormatter.ofPattern("MMM"))} - ${weekEnd.format(java.time.format.DateTimeFormatter.ofPattern("MMM yyyy"))}"
+                    }
+                } else {
+                    displayYearMonth.format(java.time.format.DateTimeFormatter.ofPattern("MMMM yyyy"))
+                },
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
@@ -222,7 +246,7 @@ fun MonthCalendarTile(
 
             NavIconButton(
                 icon = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = "Next Month",
+                contentDescription = if (calendarViewMode == CalendarViewMode.WEEK) "Next Week" else "Next Month",
                 onClick = {
                     scope.launch {
                         pagerState.animateScrollToPage(pagerState.currentPage + 1)
@@ -270,9 +294,12 @@ fun MonthCalendarTile(
 
         HorizontalPager(
             state = pagerState,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
+            key = { page -> page }
         ) { page ->
-            val pageYearMonth = currentYearMonth.plusMonths((page - initialPage).toLong())
+            val pageYearMonth = remember(currentYearMonth, page) {
+                currentYearMonth.plusMonths((page - initialPage).toLong())
+            }
 
             when (calendarViewMode) {
                 CalendarViewMode.MONTH -> MonthGridContent(
@@ -282,11 +309,6 @@ fun MonthCalendarTile(
                     gridWidth = gridWidth,
                     selectedDate = selectedDate,
                     currentYearMonth = pageYearMonth,
-                    gridOrigin = gridOrigin,
-                    onGridOriginChange = { gridOrigin = it },
-                    animatedOffset = animatedOffset,
-                    selectedBounds = selectedBounds,
-                    onBoundsChange = { selectedBounds = it },
                     onDateSelected = onDateSelected
                 )
 
@@ -296,42 +318,57 @@ fun MonthCalendarTile(
                     weekNumberWidth = weekNumberWidth,
                     gridWidth = gridWidth,
                     selectedDate = selectedDate,
-                    gridOrigin = gridOrigin,
-                    onGridOriginChange = { gridOrigin = it },
-                    animatedOffset = animatedOffset,
-                    selectedBounds = selectedBounds,
-                    onBoundsChange = { selectedBounds = it },
-                    onDateSelected = onDateSelected
+                    onDateSelected = { date -> dateSelectionFlow.tryEmit(date) }
                 )
             }
         }
     }
 
-    /* ========== MONTH / YEAR PICKER DIALOG ========== */
+        /* ========== MONTH / YEAR PICKER DIALOG OVERLAY ========== */
 
-    if (showPicker) {
-        MonthYearPickerDialog(
-            initial = displayYearMonth,
-            onDismiss = { showPicker = false },
-            onConfirm = { yearMonth ->
-                val safeDay = minOf(
-                    selectedDate.dayOfMonth,
-                    yearMonth.lengthOfMonth()
-                )
-                scope.launch {
-                    pagerState.scrollToPage(initialPage)
-                }
-                onMonthYearSelected(yearMonth)
-                onDateSelected(
-                    LocalDate.of(
-                        yearMonth.year,
-                        yearMonth.monthValue,
-                        safeDay
+        if (showPicker) {
+            // Fullscreen translucent backdrop
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .size(2000.dp) // Ensure it extends beyond any constraints
+                    .offset(x = -500.dp, y = -500.dp) // Position to cover entire screen
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                Color.Black.copy(alpha = 0.92f),
+                                Color(0xFF0D1238).copy(alpha = 0.95f)
+                            )
+                        )
                     )
+                    .clickable { showPicker = false },
+                contentAlignment = Alignment.Center
+            ) {
+                // Dialog with opaque background for clear text
+                MonthYearPickerDialog(
+                initial = displayYearMonth,
+                onDismiss = { showPicker = false },
+                onConfirm = { yearMonth ->
+                    val safeDay = minOf(
+                        selectedDate.dayOfMonth,
+                        yearMonth.lengthOfMonth()
+                    )
+                    scope.launch {
+                        pagerState.scrollToPage(initialPage)
+                    }
+                    onMonthYearSelected(yearMonth)
+                    onDateSelected(
+                        LocalDate.of(
+                            yearMonth.year,
+                            yearMonth.monthValue,
+                            safeDay
+                        )
+                    )
+                    showPicker = false
+                }
                 )
-                showPicker = false
             }
-        )
+        }
     }
 }
 
@@ -347,16 +384,35 @@ private fun MonthGridContent(
     gridWidth: Dp,
     selectedDate: LocalDate,
     currentYearMonth: YearMonth,
-    gridOrigin: IntOffset,
-    onGridOriginChange: (IntOffset) -> Unit,
-    animatedOffset: IntOffset,
-    selectedBounds: DateCellBounds?,
-    onBoundsChange: (DateCellBounds?) -> Unit,
     onDateSelected: (LocalDate) -> Unit
 ) {
-    val firstDayOfMonth = currentYearMonth.atDay(1)
-    val firstDayOfWeek = firstDayOfMonth.dayOfWeek.value % 7
+    // Each page tracks its own selector position
+    var selectedBounds by remember { mutableStateOf<DateCellBounds?>(null) }
+    var gridOrigin by remember { mutableStateOf(IntOffset.Zero) }
+    
+    // Compute nearest date in this month for the selector
+    val targetDate = remember(selectedDate, currentYearMonth) {
+        val selectedDay = selectedDate.dayOfMonth
+        val maxDay = currentYearMonth.lengthOfMonth()
+        val safeDay = minOf(selectedDay, maxDay)
+        currentYearMonth.atDay(safeDay)
+    }
+    
+    // Animate selector position with bounce effect
+    val animatedOffset by animateIntOffsetAsState(
+        targetValue = selectedBounds?.offset ?: IntOffset.Zero,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMedium
+        ),
+        label = "selectorOffset"
+    )
+    val firstDayOfMonth = remember(currentYearMonth) { currentYearMonth.atDay(1) }
+    val firstDayOfWeek = remember(firstDayOfMonth) { firstDayOfMonth.dayOfWeek.value % 7 }
     val totalRows = 6 // fixed to keep shape stable
+    val startDate = remember(firstDayOfMonth, firstDayOfWeek) {
+        firstDayOfMonth.minusDays(firstDayOfWeek.toLong())
+    }
 
     /* ---------- GRID WITH WEEK NUMBERS (FIXED 8-COLUMN LAYOUT) ---------- */
 
@@ -393,20 +449,21 @@ private fun MonthGridContent(
                     .width(gridWidth)
                     .onGloballyPositioned { coords ->
                         val pos = coords.positionInRoot()
-                        onGridOriginChange(
-                            IntOffset(
-                                pos.x.roundToInt(),
-                                pos.y.roundToInt()
-                            )
+                        gridOrigin = IntOffset(
+                            pos.x.roundToInt(),
+                            pos.y.roundToInt()
                         )
                     }
             ) {
-                // Start from the first visible cell (may include previous/next month) and render 6 rows * 7 columns
-                val startDate = firstDayOfMonth.minusDays(firstDayOfWeek.toLong())
+                // Start from the first visible cell (pre-calculated)
 
                 repeat(totalRows) { week ->
-                    val weekStartDate = startDate.plusDays((week * 7).toLong())
-                    val isoWeekNumber = weekStartDate.get(WeekFields.ISO.weekOfWeekBasedYear())
+                    val weekStartDate = remember(startDate, week) { 
+                        startDate.plusDays((week * 7).toLong()) 
+                    }
+                    val isoWeekNumber = remember(weekStartDate) {
+                        weekStartDate.get(WeekFields.ISO.weekOfWeekBasedYear())
+                    }
 
                     Row(
                         modifier = Modifier.width(gridWidth),
@@ -447,8 +504,9 @@ private fun MonthGridContent(
                             gridOrigin = gridOrigin,
                             onDateSelected = onDateSelected,
                             onPositioned = {
-                                if (isSelected) {
-                                    onBoundsChange(it)
+                                // Track position when this cell matches the target date
+                                if (date == targetDate) {
+                                    selectedBounds = it
                                 }
                             },
                             textColorOverride = textColor
@@ -472,15 +530,28 @@ private fun WeekGridContent(
     weekNumberWidth: Dp,
     gridWidth: Dp,
     selectedDate: LocalDate,
-    gridOrigin: IntOffset,
-    onGridOriginChange: (IntOffset) -> Unit,
-    animatedOffset: IntOffset,
-    selectedBounds: DateCellBounds?,
-    onBoundsChange: (DateCellBounds?) -> Unit,
     onDateSelected: (LocalDate) -> Unit
 ) {
-    // Calculate week start (Sunday)
-    val weekStartDate = selectedDate.minusDays(selectedDate.dayOfWeek.value.toLong() % 7)
+    // Each page tracks its own selector position
+    var selectedBounds by remember { mutableStateOf<DateCellBounds?>(null) }
+    var gridOrigin by remember { mutableStateOf(IntOffset.Zero) }
+    
+    // Animate selector position with bounce effect
+    val animatedOffset by animateIntOffsetAsState(
+        targetValue = selectedBounds?.offset ?: IntOffset.Zero,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMedium
+        ),
+        label = "selectorOffset"
+    )
+    // Calculate week start (Sunday) - memoized for performance
+    val weekStartDate = remember(selectedDate) { 
+        selectedDate.minusDays(selectedDate.dayOfWeek.value.toLong() % 7) 
+    }
+    val isoWeekNumber = remember(weekStartDate) {
+        weekStartDate.get(WeekFields.ISO.weekOfWeekBasedYear())
+    }
 
     /* ---------- SINGLE WEEK ROW (FIXED 8-COLUMN LAYOUT) ---------- */
 
@@ -517,16 +588,12 @@ private fun WeekGridContent(
                     .width(gridWidth)
                     .onGloballyPositioned { coords ->
                         val pos = coords.positionInRoot()
-                        onGridOriginChange(
-                            IntOffset(
-                                pos.x.roundToInt(),
-                                pos.y.roundToInt()
-                            )
+                        gridOrigin = IntOffset(
+                            pos.x.roundToInt(),
+                            pos.y.roundToInt()
                         )
                     }
             ) {
-                val isoWeekNumber = weekStartDate.get(WeekFields.ISO.weekOfWeekBasedYear())
-
                 Row(
                     modifier = Modifier.width(gridWidth),
                     horizontalArrangement = Arrangement.spacedBy(cellSpacing)
@@ -559,7 +626,7 @@ private fun WeekGridContent(
                         onDateSelected = onDateSelected,
                         onPositioned = {
                             if (it.date == selectedDate) {
-                                onBoundsChange(it)
+                                selectedBounds = it
                             }
                         }
                     )
@@ -593,9 +660,11 @@ private fun DateCell(
 
     val textColor by animateColorAsState(
         targetColor,
-        tween(200),
+        animationSpec = snap(delayMillis = 0),
         label = "dateText"
     )
+    
+    val haptic = LocalHapticFeedback.current
 
     Box(
         modifier = Modifier
@@ -613,7 +682,10 @@ private fun DateCell(
                 )
             }
             .then(
-                if (isClickable) Modifier.clickable { onDateSelected(date) }
+                if (isClickable) Modifier.clickable {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onDateSelected(date)
+                }
                 else Modifier
             ),
         contentAlignment = Alignment.Center

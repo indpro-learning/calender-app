@@ -99,6 +99,9 @@ fun AppNavHost(navController: NavHostController = rememberNavController()) {
                 composable(Screen.Settings.route) {
                     SettingsScreen(navController = navController)
                 }
+                composable(Screen.AdvancedOptions.route) {
+                    com.indpro.calendarapp.ui.screen.advancedoptions.AdvancedOptionsScreen(navController = navController)
+                }
             }
         }
     }

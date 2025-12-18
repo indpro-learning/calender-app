@@ -3,7 +3,11 @@ package com.indpro.calendarapp.ui.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.indpro.calendarapp.domain.model.CalendarEvent
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import com.indpro.calendarapp.domain.usecase.GetEventsForDateUseCase
+import com.indpro.calendarapp.ui.component.CalendarViewMode
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -31,7 +35,9 @@ data class HomeUiState(
     val currentYearMonth: java.time.YearMonth = java.time.YearMonth.now(),
     val events: List<CalendarEvent> = emptyList(),
     val error: String? = null,
-    val eventListMode: EventListMode = EventListMode.DAY
+    val eventListMode: EventListMode = EventListMode.DAY,
+    val calendarViewMode: CalendarViewMode = CalendarViewMode.MONTH,
+    val snackbarMessage: String? = null
 )
 
 @HiltViewModel
@@ -89,6 +95,10 @@ class HomeViewModel @Inject constructor(
         loadEventsForCurrentMode()
     }
 
+    fun setCalendarViewMode(mode: CalendarViewMode) {
+        _uiState.update { it.copy(calendarViewMode = mode) }
+    }
+
     private fun loadEventsForCurrentMode() {
         val currentDate = _uiState.value.selectedDate
         if (_uiState.value.eventListMode == EventListMode.WEEK) {
@@ -103,15 +113,14 @@ class HomeViewModel @Inject constructor(
             _uiState.update { it.copy(isLoadingEvents = true) }
             try {
                 val weekStart = date.with(java.time.temporal.WeekFields.ISO.dayOfWeek(), 1)
-                val allWeekEvents = mutableListOf<CalendarEvent>()
                 
-                // Load events for each day of the week
-                for (i in 0..6) {
-                    val currentDay = weekStart.plusDays(i.toLong())
-                    // Use first() to take only the first emission and complete
-                    val dayEvents = getEventsForDateUseCase(currentDay).first()
-                    allWeekEvents.addAll(dayEvents)
+                // Load events for all 7 days in parallel for better performance
+                val deferredEvents = (0..6).map { i ->
+                    async(Dispatchers.IO) {
+                        getEventsForDateUseCase(weekStart.plusDays(i.toLong())).first()
+                    }
                 }
+                val allWeekEvents = deferredEvents.awaitAll().flatten()
                 
                 _uiState.update {
                     it.copy(
@@ -153,5 +162,13 @@ class HomeViewModel @Inject constructor(
                 }
             }
         }
+    }
+    
+    fun clearSnackbar() {
+        _uiState.update { it.copy(snackbarMessage = null) }
+    }
+    
+    fun showSnackbar(message: String) {
+        _uiState.update { it.copy(snackbarMessage = message) }
     }
 }

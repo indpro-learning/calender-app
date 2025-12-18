@@ -9,6 +9,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -16,6 +17,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
@@ -32,11 +34,14 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -48,6 +53,9 @@ import com.indpro.calendarapp.ui.component.WheelPicker
 import com.indpro.calendarapp.ui.component.StaticFAB
 import com.indpro.calendarapp.ui.component.MonthCalendarTile
 import com.indpro.calendarapp.ui.component.CalendarViewMode
+import com.indpro.calendarapp.ui.component.EventCard
+import com.indpro.calendarapp.ui.component.AmbientOrb
+import com.indpro.calendarapp.ui.component.ShimmerEventsList
 import com.indpro.calendarapp.ui.navigation.Screen
 import com.indpro.calendarapp.ui.theme.*
 import com.indpro.calendarapp.ui.viewmodel.HomeViewModel
@@ -56,13 +64,26 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.temporal.WeekFields
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun HomeScreen(
     navController: NavController,
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val uiState = viewModel.uiState.collectAsState().value
+    val haptic = LocalHapticFeedback.current
+    val snackbarHostState = remember { SnackbarHostState() }
+    
+    // Show snackbar when message is available
+    LaunchedEffect(uiState.snackbarMessage) {
+        uiState.snackbarMessage?.let { message ->
+            snackbarHostState.showSnackbar(
+                message = message,
+                duration = SnackbarDuration.Short
+            )
+            viewModel.clearSnackbar()
+        }
+    }
 
     // Shimmer animation for ambient orbs
     val infiniteTransition = rememberInfiniteTransition(label = "orb_transition")
@@ -91,6 +112,16 @@ fun HomeScreen(
 
             Scaffold(
                 containerColor = Color.Transparent,
+                snackbarHost = {
+                    SnackbarHost(hostState = snackbarHostState) { data ->
+                        Snackbar(
+                            snackbarData = data,
+                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                            shape = RoundedCornerShape(12.dp)
+                        )
+                    }
+                },
                 topBar = {
                     TopAppBar(
                         title = {
@@ -119,6 +150,7 @@ fun HomeScreen(
                 floatingActionButton = {
                     StaticFAB(
                         onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             navController.navigate(
                                 Screen.CreateEvent.createRoute(
                                     uiState.selectedDate.toString()
@@ -129,21 +161,58 @@ fun HomeScreen(
                 }
             ) { padding ->
 
+                var cumulativeDrag by remember { mutableStateOf(0f) }
+                val SWIPE_THRESHOLD = 80f
+
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(padding)
+                        .pointerInput(uiState.calendarViewMode) {
+                            detectVerticalDragGestures(
+                                onDragStart = {
+                                    cumulativeDrag = 0f
+                                },
+                                onVerticalDrag = { _, dragAmount ->
+                                    cumulativeDrag += dragAmount
+                                },
+                                onDragEnd = {
+                                    val absSwipe = kotlin.math.abs(cumulativeDrag)
+                                    if (absSwipe > SWIPE_THRESHOLD) {
+                                        when {
+                                            cumulativeDrag < 0 -> {
+                                                // Swipe UP
+                                                if (uiState.calendarViewMode == CalendarViewMode.MONTH) {
+                                                    viewModel.setCalendarViewMode(CalendarViewMode.WEEK)
+                                                }
+                                            }
+                                            cumulativeDrag > 0 -> {
+                                                // Swipe DOWN
+                                                if (uiState.calendarViewMode == CalendarViewMode.WEEK) {
+                                                    viewModel.setCalendarViewMode(CalendarViewMode.MONTH)
+                                                }
+                                            }
+                                        }
+                                    }
+                                    cumulativeDrag = 0f
+                                },
+                                onDragCancel = {
+                                    cumulativeDrag = 0f
+                                }
+                            )
+                        }
                         .padding(16.dp)
                 ) {
 
                     MonthCalendarTile(
                         selectedDate = uiState.selectedDate,
                         currentYearMonth = uiState.currentYearMonth,
+                        calendarViewMode = uiState.calendarViewMode,
                         onDateSelected = viewModel::onDateSelected,
                         onMonthYearSelected = viewModel::onMonthYearSelected,
                         onPreviousMonth = viewModel::onPreviousMonth,
                         onNextMonth = viewModel::onNextMonth,
-                        onCalendarViewModeChanged = { /* TODO: implement week view */ }
+                        onCalendarViewModeChanged = viewModel::setCalendarViewMode
                     )
 
                     Spacer(Modifier.height(24.dp))
@@ -191,46 +260,49 @@ fun HomeScreen(
                         }
                     }
 
-                    EventsList(
-                        events = uiState.events,
-                        isLoading = uiState.isLoadingEvents,
-                        selectedDate = uiState.selectedDate,
-                        eventListMode = uiState.eventListMode,
-                        onEventClick = {
-                            navController.navigate(
-                                Screen.EventDetail.createRoute(it.id)
-                            )
+                    Spacer(Modifier.height(16.dp))
+
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                            .matteContainer()
+                            .padding(16.dp)
+                    ) {
+                        when {
+                            uiState.isLoadingEvents -> {
+                                CircularProgressIndicator(
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.align(Alignment.Center)
+                                )
+                            }
+                            uiState.events.isEmpty() -> {
+                                Text(
+                                    "No events",
+                                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
+                                    modifier = Modifier.align(Alignment.Center)
+                                )
+                            }
+                            else -> {
+                                EventsList(
+                                    events = uiState.events,
+                                    isLoading = uiState.isLoadingEvents,
+                                    selectedDate = uiState.selectedDate,
+                                    eventListMode = uiState.eventListMode,
+                                    onEventClick = {
+                                        navController.navigate(
+                                            Screen.EventDetail.createRoute(it.id)
+                                        )
+                                    }
+                                )
+                            }
                         }
-                    )
+                    }
+
+                    Spacer(Modifier.height(16.dp))
                 }
             }
     }
-}
-
-/* ───────────────────────────── HELPERS ───────────────────────────── */
-
-@Composable
-private fun AmbientOrb(
-    x: androidx.compose.ui.unit.Dp,
-    y: androidx.compose.ui.unit.Dp,
-    size: androidx.compose.ui.unit.Dp,
-    alpha: Float
-) {
-    val primary = MaterialTheme.colorScheme.primary
-    Box(
-        modifier = Modifier
-            .offset(x, y)
-            .size(size)
-            .clip(CircleShape)
-            .background(
-                Brush.radialGradient(
-                    colors = listOf(
-                        primary.copy(alpha = alpha),
-                        Color.Transparent
-                    )
-                )
-            )
-    )
 }
 
 /* ───────────────────────────── EVENTS LIST ───────────────────────────── */
@@ -243,6 +315,8 @@ fun EventsList(
     eventListMode: EventListMode,
     onEventClick: (CalendarEvent) -> Unit
 ) {
+    val haptic = LocalHapticFeedback.current
+    
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -251,10 +325,7 @@ fun EventsList(
     ) {
         when {
             isLoading -> {
-                CircularProgressIndicator(
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.align(Alignment.Center)
-                )
+                ShimmerEventsList(count = 3)
             }
 
             events.isEmpty() -> {
@@ -279,7 +350,10 @@ fun EventsList(
                                         initialOffsetY = { it / 4 }
                                     )
                         ) {
-                            EventCard(event, onClick = { onEventClick(event) })
+                            EventCard(event, onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                onEventClick(event)
+                            })
                         }
                     }
                 }
@@ -338,49 +412,4 @@ fun EventsList(
     }
 }
 
-@Composable
-fun EventCard(
-    event: CalendarEvent,
-    onClick: () -> Unit
-) {
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        if (pressed) 0.95f else 1f,
-        animationSpec = spring(),
-        label = "cardScale"
-    )
-
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .scale(scale)
-            .glassCard()
-            .clickable(
-                interactionSource = interaction,
-                indication = null,
-                onClick = onClick
-            )
-            .padding(16.dp)
-    ) {
-        Column {
-            Text(
-                event.title,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            event.description?.let {
-                Text(
-                    it,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 4.dp)
-                )
-            }
-        }
-    }
-}
 /* ───────────────────────────── CALENDAR ───────────────────────────── */

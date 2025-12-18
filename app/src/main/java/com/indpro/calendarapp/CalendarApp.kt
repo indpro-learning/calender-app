@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import com.indpro.calendarapp.util.SyncScheduler
+import com.indpro.calendarapp.util.NotificationHelper
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
 
@@ -22,5 +23,6 @@ class CalendarApp : Application(), Configuration.Provider {
     override fun onCreate() {
         super.onCreate()
         SyncScheduler.schedulePeriodicSync(this)
+        NotificationHelper.ensureChannels(this)
     }
 }

@@ -7,6 +7,7 @@ import com.indpro.calendarapp.domain.model.CalendarEvent
 import com.indpro.calendarapp.domain.usecase.DeleteEventUseCase
 import com.indpro.calendarapp.domain.usecase.GetEventsForDateUseCase
 import com.indpro.calendarapp.domain.repository.EventRepository
+import com.indpro.calendarapp.util.ReminderAlarmScheduler
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -20,13 +21,15 @@ data class EventDetailUiState(
     val isLoading: Boolean = true,
     val event: CalendarEvent? = null,
     val error: String? = null,
-    val isDeleted: Boolean = false
+    val isDeleted: Boolean = false,
+    val snackbarMessage: String? = null
 )
 
 @HiltViewModel
 class EventDetailViewModel @Inject constructor(
     private val eventRepository: EventRepository,
     private val deleteEventUseCase: DeleteEventUseCase,
+    private val reminderAlarmScheduler: ReminderAlarmScheduler,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
     private val eventId: String = checkNotNull(savedStateHandle["eventId"])
@@ -65,11 +68,19 @@ class EventDetailViewModel @Inject constructor(
     fun deleteEvent() {
         viewModelScope.launch {
             try {
+                val event = _uiState.value.event
+                if (event != null) {
+                    reminderAlarmScheduler.cancelEvent(event.id, event.reminders, event.alarms)
+                }
                 deleteEventUseCase(eventId)
-                _uiState.update { it.copy(isDeleted = true) }
+                _uiState.update { it.copy(isDeleted = true, snackbarMessage = "Event deleted successfully") }
             } catch (e: Exception) {
                 _uiState.update { it.copy(error = e.message ?: "Failed to delete event") }
             }
         }
+    }
+    
+    fun clearSnackbar() {
+        _uiState.update { it.copy(snackbarMessage = null) }
     }
 }

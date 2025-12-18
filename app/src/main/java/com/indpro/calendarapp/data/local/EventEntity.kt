@@ -16,5 +16,12 @@ data class EventEntity(
     val isAllDay: Boolean,
     val source: String,
     val remoteId: String?,
-    val lastModified: LocalDateTime
+    val lastModified: LocalDateTime,
+    
+    // Advanced Options
+    val remindersJson: String = "[]",
+    val alarmsJson: String = "[]",
+    val color: String = "NONE",
+    val category: String = "NONE",
+    val customCategory: String? = null
 )

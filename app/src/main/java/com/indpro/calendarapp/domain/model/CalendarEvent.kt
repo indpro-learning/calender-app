@@ -12,7 +12,14 @@ data class CalendarEvent(
     val isAllDay: Boolean = false,
     val source: EventSource = EventSource.LOCAL,
     val remoteId: String? = null,
-    val lastModified: LocalDateTime = LocalDateTime.now()
+    val lastModified: LocalDateTime = LocalDateTime.now(),
+    
+    // Advanced Options
+    val reminders: List<EventReminder> = emptyList(),
+    val alarms: List<EventAlarm> = emptyList(),
+    val color: EventColor = EventColor.NONE,
+    val category: EventCategory = EventCategory.NONE,
+    val customCategory: String? = null
 )
 
 enum class EventSource {
