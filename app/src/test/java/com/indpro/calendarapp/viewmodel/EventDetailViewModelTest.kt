@@ -7,6 +7,7 @@ import com.indpro.calendarapp.domain.model.EventSource
 import com.indpro.calendarapp.domain.repository.EventRepository
 import com.indpro.calendarapp.domain.usecase.DeleteEventUseCase
 import com.indpro.calendarapp.ui.viewmodel.EventDetailViewModel
+import com.indpro.calendarapp.util.ReminderAlarmScheduler
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -27,6 +28,7 @@ class EventDetailViewModelTest {
     private val testDispatcher = StandardTestDispatcher()
     private lateinit var eventRepository: EventRepository
     private lateinit var deleteEventUseCase: DeleteEventUseCase
+    private lateinit var reminderAlarmScheduler: ReminderAlarmScheduler
     private lateinit var savedStateHandle: SavedStateHandle
     private lateinit var viewModel: EventDetailViewModel
 
@@ -43,6 +45,7 @@ class EventDetailViewModelTest {
         Dispatchers.setMain(testDispatcher)
         eventRepository = mockk()
         deleteEventUseCase = mockk()
+        reminderAlarmScheduler = mockk(relaxed = true)
         savedStateHandle = SavedStateHandle(mapOf("eventId" to "test-id"))
     }
 
@@ -55,7 +58,7 @@ class EventDetailViewModelTest {
     fun `shouldLoadEvent_whenInitialized`() = runTest {
         coEvery { eventRepository.getEventById("test-id") } returns flowOf(testEvent)
 
-        viewModel = EventDetailViewModel(eventRepository, deleteEventUseCase, savedStateHandle)
+        viewModel = EventDetailViewModel(eventRepository, deleteEventUseCase, reminderAlarmScheduler, savedStateHandle)
         testDispatcher.scheduler.advanceUntilIdle()
 
         viewModel.uiState.test {
@@ -71,7 +74,7 @@ class EventDetailViewModelTest {
         coEvery { eventRepository.getEventById("test-id") } returns flowOf(testEvent)
         coEvery { deleteEventUseCase("test-id") } returns Result.success(Unit)
 
-        viewModel = EventDetailViewModel(eventRepository, deleteEventUseCase, savedStateHandle)
+        viewModel = EventDetailViewModel(eventRepository, deleteEventUseCase, reminderAlarmScheduler, savedStateHandle)
         testDispatcher.scheduler.advanceUntilIdle()
 
         viewModel.deleteEvent()
@@ -89,7 +92,7 @@ class EventDetailViewModelTest {
     fun `shouldShowError_whenEventNotFound`() = runTest {
         coEvery { eventRepository.getEventById("test-id") } returns flowOf(null)
 
-        viewModel = EventDetailViewModel(eventRepository, deleteEventUseCase, savedStateHandle)
+        viewModel = EventDetailViewModel(eventRepository, deleteEventUseCase, reminderAlarmScheduler, savedStateHandle)
         testDispatcher.scheduler.advanceUntilIdle()
 
         viewModel.uiState.test {

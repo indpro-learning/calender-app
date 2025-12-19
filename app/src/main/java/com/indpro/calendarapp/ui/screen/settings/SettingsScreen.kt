@@ -50,6 +50,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
+import androidx.compose.ui.platform.LocalContext
+import android.app.Activity
 import com.indpro.calendarapp.domain.model.BackgroundType
 import com.indpro.calendarapp.domain.model.PredefinedBackgrounds
 import com.indpro.calendarapp.ui.component.CalendarPermissionHandler
@@ -259,23 +261,74 @@ fun SettingsScreen(
                                 )
                                 Spacer(modifier = Modifier.height(8.dp))
                                 Text(
-                                    text = "Sync with Microsoft Outlook (Coming Soon)",
+                                    text = if (uiState.outlookConnected) "Connected to Microsoft Outlook" else "Connect to Microsoft Outlook to sync events",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
                                 )
                                 Spacer(modifier = Modifier.height(16.dp))
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .glassCardLight()
-                                        .padding(vertical = 12.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        "Sync Outlook Calendar",
-                                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-                                        fontWeight = FontWeight.Medium
-                                    )
+                                val context = LocalContext.current
+                                if (!uiState.outlookConnected) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .glassButton()
+                                            .clickable(enabled = !uiState.isSyncing) {
+                                                val activity = context as Activity
+                                                viewModel.connectOutlook(activity)
+                                            }
+                                            .padding(vertical = 12.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        if (uiState.isSyncing) {
+                                            CircularProgressIndicator(
+                                                color = Color.White,
+                                                modifier = Modifier.size(24.dp)
+                                            )
+                                        } else {
+                                            Text(
+                                                "Connect Outlook",
+                                                color = Color.White,
+                                                fontWeight = FontWeight.SemiBold
+                                            )
+                                        }
+                                    }
+                                } else {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .glassButton()
+                                            .clickable(enabled = !uiState.isSyncing) { viewModel.syncOutlookCalendar() }
+                                            .padding(vertical = 12.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        if (uiState.isSyncing) {
+                                            CircularProgressIndicator(
+                                                color = Color.White,
+                                                modifier = Modifier.size(24.dp)
+                                            )
+                                        } else {
+                                            Text(
+                                                "Sync Outlook Calendar",
+                                                color = Color.White,
+                                                fontWeight = FontWeight.SemiBold
+                                            )
+                                        }
+                                    }
+                                    Spacer(modifier = Modifier.height(12.dp))
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .glassCardLight()
+                                            .clickable(enabled = !uiState.isSyncing) { viewModel.disconnectOutlook() }
+                                            .padding(vertical = 12.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            "Disconnect Outlook",
+                                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.9f),
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                    }
                                 }
                                 Spacer(modifier = Modifier.height(12.dp))
                                 Box(

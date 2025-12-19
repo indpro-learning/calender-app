@@ -13,6 +13,8 @@ import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import java.util.concurrent.TimeUnit
 import javax.inject.Singleton
+import javax.inject.Named
+import com.indpro.calendarapp.data.remote.outlook.OutlookGraphApi
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -40,8 +42,25 @@ object NetworkModule {
 
     @Provides
     @Singleton
+    @Named("GraphRetrofit")
+    fun provideGraphRetrofit(okHttpClient: OkHttpClient): Retrofit {
+        return Retrofit.Builder()
+            .baseUrl("https://graph.microsoft.com/")
+            .client(okHttpClient)
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+    }
+
+    @Provides
+    @Singleton
     fun provideAuthApi(retrofit: Retrofit): AuthApi {
         return retrofit.create(AuthApi::class.java)
+    }
+
+    @Provides
+    @Singleton
+    fun provideOutlookGraphApi(@Named("GraphRetrofit") retrofit: Retrofit): OutlookGraphApi {
+        return retrofit.create(OutlookGraphApi::class.java)
     }
 
     @Provides

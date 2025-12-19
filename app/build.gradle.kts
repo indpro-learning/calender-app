@@ -92,6 +92,11 @@ dependencies {
     implementation("com.squareup.moshi:moshi-kotlin:1.15.1")
     implementation("com.google.code.gson:gson:2.10.1")
 
+    // Microsoft Authentication Library (MSAL) for Android
+    implementation("com.microsoft.identity.client:msal:5.2.0") {
+        exclude(group = "com.microsoft.device.display", module = "display-mask")
+    }
+
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.8.1")
 

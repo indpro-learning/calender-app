@@ -25,7 +25,8 @@ data class SettingsUiState(
     val isSyncing: Boolean = false,
     val lastSyncMessage: String? = null,
     val error: String? = null,
-    val backgroundSettings: BackgroundSettings = BackgroundSettings()
+    val backgroundSettings: BackgroundSettings = BackgroundSettings(),
+    val outlookConnected: Boolean = false
 )
 
 @HiltViewModel
@@ -35,6 +36,7 @@ class SettingsViewModel @Inject constructor(
     private val backgroundPreferences: BackgroundPreferences,
     private val eventRepository: com.indpro.calendarapp.domain.repository.EventRepository,
     private val tokenManager: TokenManager,
+    private val outlookAuthService: com.indpro.calendarapp.data.remote.outlook.OutlookAuthService,
     @dagger.hilt.android.qualifiers.ApplicationContext
     private val appContext: Context
 ) : ViewModel() {
@@ -45,6 +47,15 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             backgroundPreferences.backgroundSettings.collect { settings ->
                 _uiState.update { it.copy(backgroundSettings = settings) }
+            }
+        }
+
+        viewModelScope.launch {
+            try {
+                val accounts = outlookAuthService.getAccounts()
+                _uiState.update { it.copy(outlookConnected = accounts.isNotEmpty()) }
+            } catch (_: Exception) {
+                _uiState.update { it.copy(outlookConnected = false) }
             }
         }
     }
@@ -113,6 +124,40 @@ class SettingsViewModel @Inject constructor(
                         error = e.message ?: "Unknown error"
                     )
                 }
+            }
+        }
+    }
+
+    fun connectOutlook(activity: android.app.Activity) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSyncing = true, error = null, lastSyncMessage = null) }
+            try {
+                outlookAuthService.acquireToken(activity)
+                val accounts = outlookAuthService.getAccounts()
+                _uiState.update {
+                    it.copy(
+                        isSyncing = false,
+                        outlookConnected = accounts.isNotEmpty(),
+                        lastSyncMessage = if (accounts.isNotEmpty()) "Outlook connected" else null
+                    )
+                }
+            } catch (e: Exception) {
+                _uiState.update { it.copy(isSyncing = false, error = e.message ?: "Sign-in failed") }
+            }
+        }
+    }
+
+    fun disconnectOutlook() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSyncing = true, error = null, lastSyncMessage = null) }
+            try {
+                val accounts = outlookAuthService.getAccounts()
+                if (accounts.isNotEmpty()) {
+                    outlookAuthService.signOut(accounts.first())
+                }
+                _uiState.update { it.copy(isSyncing = false, outlookConnected = false, lastSyncMessage = "Outlook disconnected") }
+            } catch (e: Exception) {
+                _uiState.update { it.copy(isSyncing = false, error = e.message ?: "Sign-out failed") }
             }
         }
     }

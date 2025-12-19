@@ -1,0 +1,16 @@
+{
+  "client_id": "aeac9f39-2578-46c4-9732-e415e2f7866a",
+  "authorization_user_agent": "DEFAULT",
+  "redirect_uri": "msauth://com.indpro.calendarapp/f4Ys5aEJuyBaenQgKqpYHjUvVMs%3D",
+  "account_mode": "MULTIPLE",
+  "broker_redirect_uri_registered": false,
+  "authorities": [
+    {
+      "type": "AAD",
+      "audience": {
+        "type": "PersonalMicrosoftAccount",
+        "tenant_id": "consumers"
+      }
+    }
+  ]
+}

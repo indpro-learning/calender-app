@@ -6,6 +6,7 @@ import com.indpro.calendarapp.domain.model.CalendarEvent
 import com.indpro.calendarapp.domain.usecase.CreateEventUseCase
 import com.indpro.calendarapp.domain.usecase.UpdateEventUseCase
 import com.indpro.calendarapp.ui.viewmodel.CreateEditEventViewModel
+import com.indpro.calendarapp.util.ReminderAlarmScheduler
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -28,6 +29,7 @@ class CreateEditEventViewModelTest {
     private lateinit var createEventUseCase: CreateEventUseCase
     private lateinit var updateEventUseCase: UpdateEventUseCase
     private lateinit var getEventByIdUseCase: com.indpro.calendarapp.domain.usecase.GetEventByIdUseCase
+    private lateinit var reminderAlarmScheduler: ReminderAlarmScheduler
     private lateinit var savedStateHandle: SavedStateHandle
     private lateinit var viewModel: CreateEditEventViewModel
 
@@ -37,6 +39,7 @@ class CreateEditEventViewModelTest {
         createEventUseCase = mockk()
         updateEventUseCase = mockk()
         getEventByIdUseCase = mockk()
+        reminderAlarmScheduler = mockk(relaxed = true)
         savedStateHandle = SavedStateHandle()
         
         // Mock Android Log
@@ -55,7 +58,7 @@ class CreateEditEventViewModelTest {
 
     @Test
     fun `shouldUpdateTitle_whenTitleChanged`() = runTest {
-        viewModel = CreateEditEventViewModel(createEventUseCase, updateEventUseCase, getEventByIdUseCase, savedStateHandle)
+        viewModel = CreateEditEventViewModel(createEventUseCase, updateEventUseCase, getEventByIdUseCase, reminderAlarmScheduler, savedStateHandle)
 
         viewModel.updateTitle("New Title")
 
@@ -69,7 +72,7 @@ class CreateEditEventViewModelTest {
     fun `shouldValidateAndSaveEvent_whenFormValid`() = runTest {
         coEvery { createEventUseCase(any()) } returns Result.success(Unit)
 
-        viewModel = CreateEditEventViewModel(createEventUseCase, updateEventUseCase, getEventByIdUseCase, savedStateHandle)
+        viewModel = CreateEditEventViewModel(createEventUseCase, updateEventUseCase, getEventByIdUseCase, reminderAlarmScheduler, savedStateHandle)
         
         viewModel.updateTitle("Test Event")
         viewModel.updateDescription("Test Description")
@@ -87,7 +90,7 @@ class CreateEditEventViewModelTest {
 
     @Test
     fun `shouldShowError_whenTitleEmpty`() = runTest {
-        viewModel = CreateEditEventViewModel(createEventUseCase, updateEventUseCase, getEventByIdUseCase, savedStateHandle)
+        viewModel = CreateEditEventViewModel(createEventUseCase, updateEventUseCase, getEventByIdUseCase, reminderAlarmScheduler, savedStateHandle)
         
         viewModel.saveEvent()
         testDispatcher.scheduler.advanceUntilIdle()
@@ -101,7 +104,7 @@ class CreateEditEventViewModelTest {
 
     @Test
     fun `shouldShowError_whenEndTimeBeforeStartTime`() = runTest {
-        viewModel = CreateEditEventViewModel(createEventUseCase, updateEventUseCase, getEventByIdUseCase, savedStateHandle)
+        viewModel = CreateEditEventViewModel(createEventUseCase, updateEventUseCase, getEventByIdUseCase, reminderAlarmScheduler, savedStateHandle)
         
         viewModel.updateTitle("Test Event")
         viewModel.updateStartTime(LocalTime.of(14, 0))
@@ -117,7 +120,7 @@ class CreateEditEventViewModelTest {
 
     @Test
     fun `shouldToggleAllDay_whenCalled`() = runTest {
-        viewModel = CreateEditEventViewModel(createEventUseCase, updateEventUseCase, getEventByIdUseCase, savedStateHandle)
+        viewModel = CreateEditEventViewModel(createEventUseCase, updateEventUseCase, getEventByIdUseCase, reminderAlarmScheduler, savedStateHandle)
         
         viewModel.toggleAllDay(true)
 
