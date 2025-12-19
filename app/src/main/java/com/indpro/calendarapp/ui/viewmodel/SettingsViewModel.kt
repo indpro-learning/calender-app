@@ -19,7 +19,10 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.time.LocalDateTime
 import javax.inject.Inject
+import com.indpro.calendarapp.domain.model.AlarmType
+import com.indpro.calendarapp.receiver.EventAlarmReceiver
 
 data class SettingsUiState(
     val isSyncing: Boolean = false,
@@ -252,6 +255,46 @@ class SettingsViewModel @Inject constructor(
             } catch (e: Exception) {
                 // If copy fails, fall back to solid color
                 updateBackgroundType(BackgroundType.SOLID)
+            }
+        }
+    }
+
+    fun triggerTestReminder() {
+        viewModelScope.launch {
+            try {
+                val now = LocalDateTime.now()
+                val intent = android.content.Intent(appContext, EventAlarmReceiver::class.java).apply {
+                    putExtra(EventAlarmReceiver.EXTRA_EVENT_ID, "debug-reminder-${System.currentTimeMillis()}")
+                    putExtra(EventAlarmReceiver.EXTRA_TITLE, "Test Reminder")
+                    putExtra(EventAlarmReceiver.EXTRA_START_TIME, now.plusMinutes(1).toString())
+                    putExtra(EventAlarmReceiver.EXTRA_MINUTES_BEFORE, 1)
+                    putExtra(EventAlarmReceiver.EXTRA_ALARM_TYPE, AlarmType.NOTIFICATION.name)
+                    putExtra(EventAlarmReceiver.EXTRA_IS_REMINDER, true)
+                }
+                appContext.sendBroadcast(intent)
+                _uiState.update { it.copy(lastSyncMessage = "Test reminder triggered") }
+            } catch (e: Exception) {
+                _uiState.update { it.copy(error = e.message ?: "Failed to trigger test reminder") }
+            }
+        }
+    }
+
+    fun triggerTestAlarm() {
+        viewModelScope.launch {
+            try {
+                val now = LocalDateTime.now()
+                val intent = android.content.Intent(appContext, EventAlarmReceiver::class.java).apply {
+                    putExtra(EventAlarmReceiver.EXTRA_EVENT_ID, "debug-alarm-${System.currentTimeMillis()}")
+                    putExtra(EventAlarmReceiver.EXTRA_TITLE, "Test Alarm")
+                    putExtra(EventAlarmReceiver.EXTRA_START_TIME, now.plusMinutes(1).toString())
+                    putExtra(EventAlarmReceiver.EXTRA_MINUTES_BEFORE, 1)
+                    putExtra(EventAlarmReceiver.EXTRA_ALARM_TYPE, AlarmType.SOUND.name)
+                    putExtra(EventAlarmReceiver.EXTRA_IS_REMINDER, false)
+                }
+                appContext.sendBroadcast(intent)
+                _uiState.update { it.copy(lastSyncMessage = "Test alarm triggered") }
+            } catch (e: Exception) {
+                _uiState.update { it.copy(error = e.message ?: "Failed to trigger test alarm") }
             }
         }
     }
